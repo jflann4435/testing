@@ -1,0 +1,70 @@
+/* Shared by the front page and the three game pages. Each body class sets one game's colors and lettering. */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:400 1.125rem/1.6 var(--body);background:var(--bg);color:var(--ink);
+  --body:Cabin,"Gill Sans","Trebuchet MS",sans-serif;--bg:#d9dde4;--ink:#1b1a24}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+:focus-visible{outline:3px solid var(--focus,#fff);outline-offset:3px}
+
+.grave{--bg:#4a0f1c;--ink:#fff4da;--soft:#f3cbb9;--act:#ffc73a;--act-ink:#1d120c;--deep:#33090f;--sign:Ribeye,Georgia,serif}
+.monster{--bg:#1f222d;--ink:#f1e9d6;--soft:#c3c6cf;--act:#f0bf55;--act-ink:#1b1a24;--deep:#15171f;--sign:"Grenze Gotisch",Georgia,serif;--body:Grenze,Georgia,serif}
+.zombie{--bg:#2b1d30;--ink:#f6ead0;--soft:#d3c3d2;--act:#ff5a36;--act-ink:#1d0f12;--deep:#1e1322;--sign:"Jersey 10",ui-monospace,monospace}
+
+.monster{font-size:1.25rem}
+
+/* Front page: three posters side by side, each drawn by its own game */
+.front{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;--focus:#1b1a24}
+.front header{padding:1.5rem clamp(1.25rem,3vw,2.5rem);display:flex;flex-wrap:wrap;gap:.25rem 2.5rem;align-items:baseline}
+.front h1{font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.2;font-weight:700}
+.front header p{max-width:60ch}
+.posters{flex:1;display:grid;grid-template-columns:repeat(3,1fr)}
+.poster{--focus:#fff;background:var(--bg);color:var(--ink);text-decoration:none;display:flex;flex-direction:column;font-family:var(--body)}
+.poster:focus-visible{outline-offset:-6px}
+.poster .art{flex:1 1 26rem;min-height:20rem;position:relative;overflow:hidden}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.poster.grave img{object-position:50% 0}
+.poster .words{padding:1.5rem clamp(1.25rem,3vw,2.5rem) 2.25rem;display:grid;gap:.6rem;justify-items:start;min-height:18.5rem;align-content:start}
+.poster h2{font:400 clamp(1.9rem,3.3vw,3.4rem)/1.05 var(--sign)}
+.poster .words p{max-width:42ch;margin-bottom:.6rem}
+.poster .button{margin-top:auto}
+@media (min-width:52.01rem){.poster .words{align-content:stretch;grid-template-rows:auto 1fr auto}.poster h2{white-space:nowrap}}
+
+.button{display:inline-block;background:var(--act);color:var(--act-ink);font-weight:700;font-size:1.125rem;line-height:1.2;text-decoration:none;padding:.9rem 1.5rem;border-radius:3px}
+.button:hover,.poster:hover .button{background:color-mix(in srgb,var(--act) 82%,#fff)}
+
+/* Game pages */
+.wrap{max-width:72rem;margin:0 auto;padding:0 clamp(1.25rem,4vw,2.5rem)}
+.back{display:inline-block;padding:1.25rem 0;color:var(--soft)}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(1.5rem,5vw,4rem);align-items:center;padding-bottom:4rem}
+.hero h1{font:400 clamp(3rem,7.5vw,5.75rem)/.98 var(--sign);margin-bottom:1.25rem;text-wrap:balance}
+.hero .lead{font-size:1.3rem;line-height:1.5;max-width:34em;margin-bottom:1.75rem}
+.hero .note{color:var(--soft);margin-top:1rem;max-width:36em}
+.hero .art img{width:100%;max-height:34rem;object-fit:cover}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;padding-bottom:4rem}
+figcaption{color:var(--soft);margin-top:.6rem}
+.band{background:var(--deep);padding:3.5rem 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem clamp(2rem,6vw,5rem)}
+.cols h2,.games h2{font:400 2rem/1.1 var(--sign);margin-bottom:1rem}
+.cols li{margin-bottom:.7rem;padding-left:.25rem}
+.cols ul{padding-left:1.2rem}
+.cols li::marker{color:var(--act)}
+.cols p+p,.cols ul+p{margin-top:1rem}
+.games{padding-bottom:4rem;display:grid;gap:2.5rem}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(1.25rem,4vw,3rem);align-items:center}
+.game h3{font:400 2.4rem/1 var(--sign);margin-bottom:.6rem}
+.game p{margin-bottom:1.1rem;max-width:36em}
+footer{padding:2rem 0 3rem;color:var(--soft)}
+footer a{margin-right:1rem;display:inline-block;padding:.35rem 0}
+
+@media (max-width:52rem){
+  .posters,.hero,.shots,.cols,.game{grid-template-columns:minmax(0,1fr)}
+  .poster .art{flex:none;min-height:0;height:19rem}
+  .poster .words{min-height:0}
+  .hero{padding-bottom:3rem}
+  .hero .art{order:-1}
+  .hero .art img{max-height:17rem;object-position:50% 25%}
+  .grave .hero .art img{object-position:50% 4%}
+  .game .art{order:-1}
+}

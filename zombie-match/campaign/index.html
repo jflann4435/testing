@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zombie Match: The Road to Radio Hill</title>
+<meta name="claude:search" content="A short pixel-art zombie campaign built on memory matching. Pick a route across a branching map, scout ahead, defend three yards and drive a truck between them, matching cards the whole way. Later stages change the board: infected cards that spread, cards that slide, and three of a kind. Fuel, ammo, scrap, truck damage and named survivors carry from one stage to the next, survivors left behind hold each yard, and story encounters between stages offer choices with consequences, some settled by a match game with a move limit. Also: concentration game, pairs game, tower defense and driving prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="none">
+<header>
+  <div class="res" id="rFuel" title="Fuel in the truck"><img alt="Fuel" id="iFuel"><div id="gauge"><i></i></div></div>
+  <div class="res" id="rAmmo" title="Ammo"><img alt="Ammo" id="iAmmo"><span id="ammo">0</span></div>
+  <div class="res" id="rScrap" title="Scrap"><img alt="Scrap" id="iScrap"><span id="scrap">0</span></div>
+  <div class="res" id="rCrew" title="Survivors with you"><img alt="Survivors" id="iCrew"><span id="crew">0</span></div>
+  <div class="res drive" id="horde" title="Distance to the horde behind you"><img alt="Horde behind" id="iHorde"><span id="lead">0 m</span></div>
+  <div id="clock" class="yard">0:00</div>
+  <button id="pause">Pause</button>
+  <button id="mute" aria-pressed="false">Sound on</button>
+</header>
+<div id="waves" class="strip yard" aria-label="Wave progress"></div>
+<div id="route" class="strip drive" aria-label="Route progress"></div>
+<main id="stage">
+  <canvas id="field" aria-label="The game view"></canvas>
+  <div id="yard" class="yard"><div id="timer"><i></i></div><div id="ycards" class="cards"></div></div>
+  <div id="bed" class="drive"><div id="dcards" class="cards"></div></div>
+  <button class="sign drive" id="s0" hidden></button><button class="sign drive" id="s1" hidden></button>
+  <button id="next" class="yard" hidden></button>
+  <div id="say" role="status"></div>
+  <div id="banner" role="status"></div>
+  <div id="panel"><div id="box" tabindex="-1"></div></div>
+</main>
+<footer id="tools" class="yard" aria-label="Build"></footer>
+<footer id="wheel" class="drive"><button id="bl"></button><button id="bs">Shoot <small>Space</small></button><button id="br"></button></footer>
+<script src="shared.js"></script>
+<script src="yard.js"></script>
+<script src="drive.js"></script>
+<script src="encounters.js"></script>
+<script src="campaign.js"></script>
+</body>
+</html>

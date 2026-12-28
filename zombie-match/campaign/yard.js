@@ -1,0 +1,458 @@
+// The yard: hold the fence while you match, until the boss falls. Adapted from the endless prototype.
+const Yard = (() => {
+// ---------- Tuning: every number that sets the feel of the game ----------
+const TUNE = {
+  boards: [6, 8, 10, 12],          // pairs; the phase picks the size, and each yard moves it up one
+  timerBase: 14, timerPerPair: 4,  // seconds before unmatched cards reshuffle
+  timerPerPairMin: 2.8,
+  triplePay: 2, tripleTimer: 1.6, tripleHit: 6, // triples: payout, card clock and extra boss damage
+  spread: 7,                       // seconds between infections, on the infected board
+  missShow: 0.75,                  // seconds a wrong pair stays visible
+  streakBonus: 0.25, streakMax: 4, // each match in a row adds 25%, up to +100%
+  clearBonus: { scrap: 4, ammo: 1 },
+  fenceHp: [0, 100, 160, 240], upgradeCost: [0, 15, 30], // by fence level 1 to 3
+  repairCost: 5, repairHp: 30, shotCost: 1, shotDmg: 2, // your own shots hit twice as hard as the crew's
+  turret: { cost: 25, hp: 70, every: 2.2 },          // costs scrap
+  turretStep: 8,                                    // each turret standing makes the next one dearer
+  bow: { cost: 10, every: 3.4 },                    // costs scrap, never runs out
+  gun: { cost: 8, every: .6, shots: 20 },           // costs ammo, then it is empty
+  shield: { cost: 8, hp: 60 },                      // costs scrap, soaks all damage to its section
+  freeTurretChance: .45,                            // per board, from the second board on
+  survivorSpeed: .4,                                // fence sides per second
+  walkSecs: 14,                    // seconds from the edge to the fence at speed 1
+  matchHitsBoss: 3,                // boss damage per pair, plus 1 per match in a row (up to 4)
+  bossReward: { scrap: 15, ammo: 6, heal: 20 }, fuelMax: 100,
+  blast: { fence: 30, zombies: 3, radius: 38 }
+};
+// kind, payout for each card face
+const ITEMS = {
+  gear: ['scrap', 6], pipe: ['scrap', 6], tyre: ['scrap', 6], plank: ['scrap', 5], spring: ['scrap', 5],
+  medkit: ['health', 12], bandage: ['health', 8], pills: ['health', 8],
+  shells: ['ammo', 3], box: ['ammo', 2], mag: ['ammo', 3], gun: ['ammo', 2],
+  can: ['fuel', 9], barrel: ['fuel', 9], pump: ['fuel', 9],
+  survivor: ['people', 1], pair: ['people', 2], turret: ['turret', 1]
+};
+// Resource mix as boards grow: a board of n pairs uses the first n
+const MIX = ['scrap', 'ammo', 'people', 'scrap', 'health', 'fuel', 'scrap', 'people', 'ammo', 'fuel', 'health', 'ammo'];
+
+// One cycle. gap = seconds between zombies, board = index into TUNE.boards, beat = seconds between drum hits
+const PHASES = [
+  { name: 'Set up', secs: 14, gap: 0, board: 0, beat: 0, tint: 0, calm: 1 },
+  { name: 'Trickle', secs: 30, gap: 5, board: 0, beat: 1.3, tint: 0 },
+  { name: 'Attack', secs: 35, gap: 2.5, board: 1, beat: .8, tint: .1 },
+  { name: 'Horde', secs: 35, gap: 1.8, board: 2, beat: .5, tint: .22 },
+  { name: 'Boss', gap: 3.4, board: 2, beat: .4, tint: .34 },
+  { name: 'Secured', secs: 25, gap: 0, board: 0, beat: 0, tint: 0, calm: 1 }
+];
+// from = [cycle, phase] when the type first shows up; stop = distance it attacks from (0 is the fence)
+const KINDS = {
+  walker: { hp: 1, speed: 1, bite: 3, every: 1.2, weight: 10, from: [1, 1] },
+  runner: { hp: 1, speed: 2.3, bite: 2, every: .8, weight: 4, from: [1, 3], name: 'Runners', tip: 'Fast, but weak' },
+  spitter: { hp: 2, speed: .9, bite: 5, every: 2.6, stop: .4, weight: 3, from: [2, 2], name: 'Spitters', tip: 'They hit the fence from a distance' },
+  bloater: { hp: 1, speed: .8, bite: 0, every: .4, weight: 3, from: [2, 3], name: 'Bloaters', tip: 'Shoot them in a crowd, away from the fence' },
+  tank: { hp: 10, speed: .55, bite: 11, every: 1.6, weight: 1.6, from: [3, 2], name: 'Tanks', tip: 'Your own shots hit them hardest' },
+  brute: { boss: 1, speed: .55, bite: 12, every: 1.6, name: 'The Brute' },
+  spewer: { boss: 1, speed: .6, bite: 11, every: 2, stop: .42, name: 'The Spewer' },
+  carrier: { boss: 1, speed: .5, bite: 10, every: 1.8, brood: 2.6, name: 'The Carrier' }
+};
+// How a yard's danger, 0 to 2, changes the crowd and the boss
+const THREAT = { gap: [1.25, 1, .8], boss: [.85, 1, 1.2] };
+// The yards you can defend: the first, one of three in the middle, and the last. gap scales the time between zombies, timer cuts seconds per pair from the card clock, fence = starting level, room = when people cards stop
+const YARDS = [
+  { name: 'Scrap yard', boss: 'brute', bossHp: 20, gap: .9, room: 9, timer: 0, fence: 1, look: ['#8b7b4e', '#80704a', '#978757', '#6d6a3a', '#a79c5e', '#73633f'], floor: ['#4b3b4e', '#544358', '#433446'], prop: 'wreck' },
+  { name: 'Filling station', boss: 'spewer', bossHp: 55, gap: .35, room: 12, timer: .3, fence: 1, look: ['#a0734f', '#936747', '#ae805a', '#7d5a35', '#c79a63', '#7f5a41'], floor: ['#4a4552', '#545060', '#403b48'], prop: 'pumps' },
+  { name: 'Radio hill', boss: 'carrier', bossHp: 60, gap: .25, room: 14, timer: .6, fence: 1, last: 1, look: ['#4a5a52', '#42514a', '#53655b', '#33433c', '#6f8a76', '#3a4740'], floor: ['#3d3547', '#463d51', '#342d3e'], prop: 'mast' },
+  { name: 'Hospital', boss: 'spewer', bossHp: 55, gap: .35, room: 15, timer: .3, fence: 1, look: ['#77856f', '#6c7a65', '#84927b', '#4f6350', '#a4b38c', '#5f6b5a'], floor: ['#4d4a5c', '#58556a', '#423f50'], prop: 'ambulance' },
+  { name: 'Army depot', boss: 'brute', bossHp: 60, gap: .35, room: 12, timer: .3, fence: 1, look: ['#80794f', '#757046', '#8d865b', '#5a5a32', '#a9a060', '#676239'], floor: ['#454a4a', '#505656', '#3b4040'], prop: 'crates' }
+];
+const YD = () => YARDS[G.place ?? G.cyc - 1];
+const faces = {}; for (const k in ITEMS) faces[k] = cardFace(k, ITEMS[k][0]);
+const ART = {
+  walker: zombies,
+  runner: [ghoul(18, 22, { head: 6, body: 5, torso: 7, leg: 6, arm: 2, sk: '#d8c66a', dk: '#a08a3c', shirt: '#d23a3a', legs: '#2f3f5c', hair: '#d23a3a' })],
+  spitter: [ghoul(20, 24, { head: 9, body: 8, torso: 7, leg: 4, sk: '#4fb0a0', dk: '#2f7a72', shirt: '#355c66', legs: '#2b3d49', hair: '#2f7a72', maw: 1 })],
+  bloater: [ghoul(24, 25, { head: 7, body: 12, torso: 11, leg: 3, sk: '#d99a7a', dk: '#a8634c', shirt: '#e07a2c', legs: '#5a3a28', belly: '#e07a2c', glow: '#ffd34d' })],
+  tank: [ghoul(26, 28, { head: 8, body: 14, torso: 12, leg: 5, arm: 4, sk: '#9a7bc0', dk: '#6a4f92', shirt: '#4a3a6b', legs: '#33293f', plate: 1 })],
+  brute: [ghoul(34, 34, { head: 11, body: 18, torso: 14, leg: 6, arm: 6, sk: '#c85a5a', dk: '#8a3038', shirt: '#5a2a30', legs: '#2f2028', horn: 1, plate: 1 })],
+  spewer: [ghoul(32, 34, { head: 14, body: 14, torso: 12, leg: 5, arm: 4, sk: '#5fcf9a', dk: '#2f8a68', shirt: '#2f5a5c', legs: '#22383d', belly: '#a6e04a', glow: '#f0ff9a', maw: 1, horn: 1 })],
+  carrier: [ghoul(36, 34, { head: 9, body: 20, torso: 16, leg: 4, arm: 4, sk: '#e0a85a', dk: '#a06a2c', shirt: '#8a4a2a', legs: '#4a2a20', belly: '#c8642a', glow: '#ffe37a', horn: 1 })]
+};
+const WHITE = {}; for (const k in ART) { WHITE[k] = white(ART[k][0][0][0]); KINDS[k].h = ART[k][0][0][0].height; KINDS[k].w = ART[k][0][0][0].width; }
+// ---------- Game state: plain data only ----------
+let G, done, failed;
+const fresh = c => ({
+  twist: c.twist, sickIn: 0,
+  v: 1, t: 0, place: c.yard, threat: c.threat ?? 1, cyc: c.leg + 1, ph: 0, pt: 0, met: Object.keys(KINDS).filter(k => KINDS[k].from && KINDS[k].from[0] <= c.leg), beat: 0, scrap: c.scrap, ammo: c.ammo, fuel: c.fuel, free: (c.perk.turrets || 0) + (c.free || 0), z: [],
+  // Eight fence sections, two per side, clockwise from the top: health, level, turret, wall gear
+  fence: Array(8).fill(TUNE.fenceHp[YARDS[c.yard].fence]), lv: Array(8).fill(YARDS[c.yard].fence), emp: Array(8).fill(null), gear: Array(8).fill(null),
+  folk: c.crew.map((p, i) => ({ ...p, u: 3.95 - i * .06, post: null })), spawnIn: 1.5,
+  board: -1, cards: [], up: [], hold: 0, left: 0, limit: 1, streak: 0,
+  stat: { pairs: 0, tries: 0, boards: 0, kills: 0, resets: 0, best: 0, built: 0, crew: 0, bosses: 0 }
+});
+const maxHp = s => TUNE.fenceHp[G.lv[s]];
+const need = () => G.twist === 'triples' ? 3 : 2; // cards in a match
+function deal() {
+  G.board++;
+  const pairs = TUNE.boards[Math.min(PHASES[G.ph].board + G.cyc - 1, TUNE.boards.length - 1)], three = need() > 2;
+  const n = three ? Math.round(pairs / 3) * 2 : pairs; // about as many cards either way, and always an even number of triples to fill the grid
+  const pool = {}; for (const k of shuffle(Object.keys(ITEMS))) (pool[ITEMS[k][0]] ||= []).push(k);
+  const ks = MIX.slice(0, n).map((kind, i) => kind === 'people' && G.folk.length >= YD().room ? (i < 6 ? 'scrap' : 'health') : kind).map(kind => pool[kind].pop());
+  if (YD().last) ks.forEach((k, i) => { if (ITEMS[k][0] === 'fuel') ks[i] = (i === 5 ? pool.ammo : pool.scrap).pop() || pool.fuel.pop(); }); // nowhere left to drive
+  if (G.board > 0 && Math.random() < TUNE.freeTurretChance) ks[n - 1] = 'turret';
+  G.cards = shuffle(ks.flatMap(k => Array(need()).fill(k))).map(k => ({ k, up: false, gone: false }));
+  G.up = []; G.hold = 0; G.limit = G.left = TUNE.timerBase + Math.max(TUNE.timerPerPairMin, TUNE.timerPerPair - YD().timer) * n * (three ? TUNE.tripleTimer : 1);
+  if (G.twist === 'infect') { G.cards[Math.random() * G.cards.length | 0].sick = true; G.sickIn = TUNE.spread; }
+  buildCards();
+}
+// Clear every infected card and the board stays clean
+function spread() { const j = creep(G.cards, G.cols); if (j < 0) return; paintCards(); if (!calm) els[j]?.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 260); }
+function flip(i) {
+  if (mode !== 'play') return;
+  if (G.hold > 0) hideMiss();
+  const c = G.cards[i]; if (!c || c.up || c.gone) return;
+  c.up = true; G.up.push(i); sfx.flip();
+  if (G.up.length > 1) {
+    const same = G.cards[G.up[0]].k === c.k; if (!same || G.up.length === need()) G.stat.tries++;
+    if (same) { if (G.up.length === need()) matched([...G.up]); }
+    else { G.streak = 0; G.hold = TUNE.missShow; sfx.miss(); for (const j of G.up) els[j]?.classList.add('miss'); }
+  }
+  paintCards();
+}
+function hideMiss() { for (const j of G.up) { G.cards[j].up = false; els[j]?.classList.remove('miss'); } G.up = []; G.hold = 0; paintCards(); }
+function matched(set) {
+  const b = set.at(-1), sick = set.some(j => G.cards[j].sick), [kind, base] = sick ? ['none', 0] : ITEMS[G.cards[b].k], who = [];
+  G.streak++; G.stat.pairs++; G.stat.best = Math.max(G.stat.best, G.streak);
+  const n = Math.round(base * (need() > 2 ? TUNE.triplePay : 1) * (1 + TUNE.streakBonus * Math.min(G.streak - 1, TUNE.streakMax)));
+  if (sick) G.stat.sick = (G.stat.sick || 0) + 1; else if (kind === 'health') heal(n);
+  else if (kind === 'people') { for (let i = 0; i < base; i++) { const p = newPerson(); who.push(p.n); G.folk.push({ ...p, u: 3.95 - i * .06, post: null }); } G.stat.crew += base; sfx.join(); }
+  else if (kind === 'turret') G.free++; else if (kind === 'fuel') G.fuel = Math.min(TUNE.fuelMax, G.fuel + n); else G[kind] += n;
+  const text = sick ? 'Infection cleared' : kind === 'scrap' ? `+${n} scrap` : kind === 'ammo' || kind === 'fuel' ? `+${n} ${kind}` : kind === 'people' ? `${who.join(' and ')} joined` : kind === 'turret' ? 'Free turret' : `Whole fence +${n}`;
+  for (const j of set) G.cards[j].gone = true;
+  floatAt(els[b], text + (G.streak > 1 ? `, ${G.streak} in a row` : '')); sfx.match(Math.min(G.streak, 6)); G.up = [];
+  const boss = G.z.find(z => z.boss); if (boss) { const r = els[b]?.getBoundingClientRect(), o = field.getBoundingClientRect(); hit(boss, TUNE.matchHitsBoss + (need() > 2 ? TUNE.tripleHit : 0) + Math.min(G.streak - 1, 4), r && [(r.left - o.left + r.width / 2) / S, (r.top - o.top + r.height / 2) / S]); }
+  if (G.cards.every(c => c.gone)) {
+    G.stat.boards++; G.scrap += TUNE.clearBonus.scrap; G.ammo += TUNE.clearBonus.ammo;
+    say(`Board cleared: +${TUNE.clearBonus.scrap} scrap, +${TUNE.clearBonus.ammo} ammo`); sfx.clear(); deal();
+  }
+}
+function reshuffle() {
+  G.stat.resets++; G.streak = 0; G.up = []; G.hold = 0;
+  const left = G.cards.map((c, i) => c.gone ? -1 : i).filter(i => i >= 0), ks = shuffle(left.map(i => G.cards[i].k));
+  left.forEach((i, n) => { G.cards[i].k = ks[n]; G.cards[i].up = false; });
+  G.left = G.limit; say('Time ran out. The cards moved.'); sfx.shuffle(); buildCards(true);
+}
+function mend(s, n) {
+  G.fence[s] = Math.min(maxHp(s), G.fence[s] + n); if (G.emp[s]) G.emp[s].hp = Math.min(TUNE.turret.hp, G.emp[s].hp + n); flash[s] = .35;
+}
+function heal(n) { for (let s = 0; s < 8; s++) mend(s, n); }
+function repair(s) {
+  if (G.fence[s] >= maxHp(s) && !(G.emp[s]?.hp < TUNE.turret.hp)) return;
+  if (G.scrap < TUNE.repairCost) return broke('rScrap', 'Not enough scrap');
+  G.scrap -= TUNE.repairCost; mend(s, TUNE.repairHp); sfx.fix();
+}
+
+// ---------- Building: pick a tool, then tap a fence section ----------
+const TOOLS = [['upgrade', 'Upgrade', 'scrap'], ['turret', 'Turret', 'scrap'], ['bow', 'Bow', 'scrap'], ['gun', 'Gun', 'ammo'], ['shield', 'Shield', 'scrap']];
+let tool = null;
+const cost = (k, s) => k === 'upgrade' ? TUNE.upgradeCost[s === undefined ? Math.min(2, ...G.lv) : G.lv[s]] : k === 'turret' ? G.free ? 0 : TUNE.turret.cost + TUNE.turretStep * G.emp.filter(Boolean).length : TUNE[k].cost;
+const blocked = (k, s) => k === 'upgrade' ? G.lv[s] > 2 && 'That section is fully upgraded' : k === 'turret' ? G.emp[s] && 'That section has a turret'
+  : G.gear[s]?.k === k && !(k !== 'bow' && G.gear[s].left < (TUNE[k].shots || TUNE[k].hp) / 2) && `That section has a ${k}`;
+function pick(k) {
+  if (mode !== 'play') return;
+  if (tool === k) { tool = null; return; }
+  const pay = TOOLS.find(t => t[0] === k)[2];
+  if (G[pay] < cost(k)) return broke(pay === 'scrap' ? 'rScrap' : 'rAmmo', `Not enough ${pay}`);
+  tool = k; say(`Tap a fence section to place: ${k}`);
+}
+function place(k, s) {
+  const no = blocked(k, s); if (no) { sfx.no(); return say(no); }
+  const pay = TOOLS.find(t => t[0] === k)[2], c = cost(k, s);
+  if (G[pay] < c) return broke(pay === 'scrap' ? 'rScrap' : 'rAmmo', `That costs ${c} ${pay}`);
+  if (k === 'turret' && G.free) G.free--; else G[pay] -= c;
+  if (k === 'upgrade') { const old = maxHp(s); G.lv[s]++; G.fence[s] += maxHp(s) - old; flash[s] = .35; }
+  else if (k === 'turret') { G.emp[s] = { hp: TUNE.turret.hp, cd: 0, a: [-1.57, 0, 1.57, 3.14][s >> 1] }; lure(s >> 1); }
+  else G.gear[s] = { k, left: TUNE[k].shots || TUNE[k].hp || 1, cd: 0 };
+  G.stat.built++; tool = null; sfx.place(); staff();
+  if (k !== 'upgrade' && !G.folk.some(f => f.post && f.post[0] === s && f.post[1] === (k === 'turret' ? 'emp' : 'gear'))) say('Nobody is free to use it. Match survivors.');
+}
+// Zombies go for a turret on their side of the yard before anything else
+function lure(side) {
+  const has = [0, 1].filter(h => G.emp[side * 2 + h]);
+  if (has.length === 1) for (const z of G.z) if (z.s >> 1 === side) z.s = side * 2 + has[0];
+}
+// Survivors loop the fence top; u runs 0 to 4 clockwise from the top left corner
+const postU = ([s, t]) => { const side = s >> 1, f = ((s & 1) + (t === 'emp' ? .36 : .7)) / 2; return side + (side > 1 ? 1 - f : f); };
+const gap = (a, b) => ((b - a + 6) % 4) - 2;
+const manned = (s, t) => G.folk.find(f => f.post && f.post[0] === s && f.post[1] === t && f.on);
+function staff() {
+  for (const f of G.folk) if (f.post && !G[f.post[1]][f.post[0]]) f.post = null, f.on = false;
+  for (const t of ['emp', 'gear']) for (let s = 0; s < 8; s++) {
+    if (!G[t][s] || G.folk.some(f => f.post && f.post[0] === s && f.post[1] === t)) continue;
+    const u = postU([s, t]), near = l => l.sort((a, b) => Math.abs(gap(a.u, u)) - Math.abs(gap(b.u, u)))[0];
+    const f = near(G.folk.filter(f => !f.post)) || t === 'emp' && near(G.folk.filter(f => f.post[1] === 'gear'));
+    if (f) f.post = [s, t], f.on = false;
+  }
+}
+function crew(dt) {
+  staff();
+  for (const f of G.folk) if (f.post) { const d = gap(f.u, postU(f.post)), m = dt * TUNE.survivorSpeed; f.on = Math.abs(d) <= m; f.u = f.on ? postU(f.post) : (f.u + Math.sign(d) * m + 4) % 4; }
+  for (let s = 0; s < 8; s++) for (const t of ['emp', 'gear']) {
+    const w = G[t][s]; if (!w || w.k === 'shield') continue; w.cd -= dt;
+    if (w.cd > 0 || !manned(s, t)) continue;
+    let best; for (const z of G.z) if (z.s >> 1 === s >> 1 && z.d < .8 && (!best || z.d < best.d)) best = z;
+    if (!best) continue;
+    const kind = t === 'emp' ? 'turret' : w.k, [x, y] = upos(postU([s, t])), [zx, zy] = mid(best);
+    w.cd = TUNE[kind].every; w.a = Math.atan2(zy - y, zx - x); hit(best, 1, [x, y - 5]); if (best.hp <= 0) G.stat.crewKills = (G.stat.crewKills || 0) + 1;
+    kind === 'bow' ? sfx.arrow() : sfx.burst();
+    if (kind === 'gun' && --w.left <= 0) { G.gear[s] = null; floatXY(x * S, y * S, 'Gun empty'); }
+  }
+}
+function hurt(s, n) {
+  const g = G.gear[s]; shake[s] = .15; sfx.bang();
+  if (g?.k === 'shield' && manned(s, 'gear')) { if ((g.left -= n) <= 0) { G.gear[s] = null; sfx.crash(); say('A shield broke'); } return; }
+  if (G.emp[s]) { if ((G.emp[s].hp -= n) <= 0) { G.emp[s] = null; lure(s >> 1); sfx.crash(); say('A turret was destroyed'); } return; }
+  if ((G.fence[s] -= n) <= 0) { G.fence[s] = 0; over(s); }
+}
+function shoot(z) {
+  if (G.ammo < TUNE.shotCost) return broke('rAmmo', 'No ammo. Match ammo cards.');
+  G.ammo -= TUNE.shotCost; sfx.shot(); hit(z, TUNE.shotDmg); if (z.hp <= 0) G.stat.kills++;
+}
+const mid = z => { const [x, y] = zpos(z); return [x, y - (KINDS[z.k].h >> 1)]; };
+function hit(z, n, from) {
+  const [x, y] = mid(z), side = z.s >> 1;
+  fx.push({ line: from ? [...from, x, y] : [side === 1 ? Y.x + Y.w : side === 3 ? Y.x : x, side === 0 ? Y.y : side === 2 ? Y.y + Y.h : y, x, y], t: .08 });
+  z.hp -= n; z.f = .09; if (z.hp <= 0) die(z); else sfx.thud();
+}
+function burst(x, y, cols, n, v = 1) { for (let i = 0; i < n; i++) fx.push({ x, y, vx: rnd(-45, 45) * v, vy: rnd(-60, 15) * v, c: cols[i % cols.length], t: rnd(.25, .55) * v }); }
+function die(z) {
+  const i = G.z.indexOf(z); if (i < 0) return; G.z.splice(i, 1);
+  const [x, y] = mid(z), big = z.boss ? 60 : z.k === 'tank' ? 30 : 16;
+  burst(x, y, ['#8fc06a', '#5c8a48', '#b3202a', OUTFITS[z.o][0]], big, z.boss ? 2 : 1);
+  if (z.k === 'bloater') blast(x, y);
+  if (z.boss) {
+    const r = TUNE.bossReward; G.stat.bosses++; G.scrap += r.scrap; G.ammo += r.ammo; heal(r.heal); sfx.boom();
+    fx.push({ ring: 90, x, y, t: .5, T: .5 }); for (const q of [...G.z]) die(q);
+    enter(5); banner(`${KINDS[z.k].name} is down`, YD().last ? 'The hill is yours' : 'The yard is yours. Match what you can, then load the truck.'); sfx.clear();
+  }
+}
+function blast(x, y) {
+  sfx.boom(); burst(x, y, ['#ffd34d', '#ff5a36', '#fff3a8'], 26, 1.5); fx.push({ ring: TUNE.blast.radius, x, y, t: .3, T: .3 });
+  for (const q of [...G.z]) { const [a, b] = mid(q); if (G.z.includes(q) && Math.hypot(a - x, b - y) < TUNE.blast.radius) { q.hp -= TUNE.blast.zombies; q.f = .09; if (q.hp <= 0) die(q); } }
+}
+// ---------- Waves ----------
+const open = k => { const [c, p] = KINDS[k].from; return G.cyc > c || G.cyc === c && G.ph >= p; };
+function spawn(k, at) {
+  const K = KINDS[k], q = Math.random(), side = K.boss ? Math.random() < .5 ? 0 : 2 : Math.random() * 4 | 0;
+  const z = { k, s: side * 2 + (q > .5 ? 1 : 0), l: rnd(.12, .88), q, d: 1, o: Math.random() * 3 | 0, b: 0, v: K.speed * rnd(.88, 1.12), hp: K.hp, ...at };
+  if (K.boss) { z.boss = 1; z.l = .5; z.hp = Math.round(YD().bossHp * THREAT.boss[G.threat ?? 1]); }
+  z.max = z.hp; G.z.push(z); lure(z.s >> 1); return z;
+}
+function enter(ph) {
+  G.ph = ph; G.pt = 0; G.spawnIn = .5; const P = PHASES[ph];
+  if (P.name === 'Boss') { const k = YD().boss; spawn(k); sfx.roar(); return banner(KINDS[k].name, 'Every match hits it'); }
+  if (P.calm) { if (!ph) banner(G.twist ? TWISTS[G.twist].name : YD().name, { infect: 'Clear green cards before they spread', triples: 'Turn over all three to match them' }[G.twist] || 'Get ready. They are coming.'); return; }
+  const next = Object.keys(KINDS).find(k => KINDS[k].from && k !== 'walker' && open(k) && !G.met.includes(k));
+  if (next) { G.met.push(next); spawn(next); banner(P.name, `New: ${KINDS[next].name}. ${KINDS[next].tip}.`); } else banner(P.name);
+}
+function waves(dt) {
+  const P = PHASES[G.ph]; G.pt += dt;
+  if (P.beat && (G.beat -= dt) <= 0) { G.beat = P.beat; G.bn = !G.bn; sfx.drum(G.bn); }
+  if (P.calm) { if (G.pt >= P.secs) moveOn(); return; }
+  if (P.secs && G.pt >= P.secs) return enter(G.ph + 1);
+  if ((G.spawnIn -= dt) > 0) return;
+  G.spawnIn = P.gap * YD().gap * THREAT.gap[G.threat ?? 1] * rnd(.7, 1.3);
+  const ks = Object.keys(KINDS).filter(k => KINDS[k].from && open(k)); let r = Math.random() * ks.reduce((a, k) => a + KINDS[k].weight, 0);
+  spawn(ks.find(k => (r -= KINDS[k].weight) <= 0) || 'walker');
+}
+// Calm phases end early if you say so
+function moveOn() { if (mode !== 'play' || !PHASES[G.ph].calm) return; if (!G.ph) return enter(1); mode = 'over'; tool = null; done(result()); }
+const result = () => ({ scrap: G.scrap, ammo: G.ammo, fuel: G.fuel, crew: G.folk.map(({ n, o }) => ({ n, o })), t: G.t, stat: G.stat });
+function over(s) { mode = 'over'; tool = null; sfx.end(); failed({ side: ['top', 'right', 'bottom', 'left'][s >> 1], phase: PHASES[G.ph].name, t: G.t, stat: G.stat }); }
+function update(dt) {
+  G.t += dt; if (!PHASES[G.ph].calm) { G.left -= dt; if (G.twist === 'infect' && (G.sickIn -= dt) <= 0) { G.sickIn = TUNE.spread; spread(); } } // cards rest while it is calm
+  if (G.hold > 0 && (G.hold -= dt) <= 0) hideMiss();
+  if (G.left <= 0) reshuffle();
+  waves(dt); crew(dt);
+  for (const z of [...G.z]) {
+    if (!G.z.includes(z)) continue;
+    const K = KINDS[z.k], off = ((z.s & 1) + z.l) / 2 - z.q, m = dt * .07 * z.v, stop = K.stop || 0; if (z.f > 0) z.f -= dt; z.q += Math.max(-m, Math.min(m, off));
+    if (K.brood && (z.br = (z.br || 0) + dt) >= K.brood) { z.br = 0; spawn(Math.random() < .5 ? 'runner' : 'walker', { s: z.s, q: z.q, d: Math.max(.05, z.d) }); }
+    if (z.d > stop) { z.d = Math.max(stop, z.d - dt * z.v / TUNE.walkSecs); continue; }
+    if (Math.abs(off) > .03) continue; // sidling along the fence to its target
+    if ((z.b += dt) < K.every) continue;
+    z.b = 0;
+    if (z.k === 'bloater') { die(z); hurt(z.s, TUNE.blast.fence); }
+    else { if (stop) { const [x, y] = mid(z), [a, b] = upos(postU([z.s, 'emp'])); fx.push({ lob: [x, y, a, b], big: z.boss, t: .3, T: .3 }); sfx.spit(); } hurt(z.s, K.bite); }
+    if (mode !== 'play') return;
+  }
+}
+
+// ---------- Layout ----------
+const T = 14;
+let S = 3, W = 0, H = 0, Y = { x: 0, y: 0, w: 1, h: 1 }, ground, inner = [100, 100], els = [];
+const flash = Array(8).fill(0), shake = Array(8).fill(0); let fx = [];
+const fit = (n, w, h) => { let best = [0]; for (let c = 2; c <= n; c++) if (n % c === 0) { const s = Math.min(w / c, h / (n / c)); if (s > best[0]) best = [s, c]; } return best; };
+function layout() {
+  const w = $('stage').clientWidth, h = $('stage').clientHeight;
+  S = Math.min(w, h) < 520 ? 2 : 3; W = Math.ceil(w / S); H = Math.ceil(h / S); field.width = W; field.height = H; field.style.width = W * S + 'px'; field.style.height = H * S + 'px';
+  const rim = 2 * T * S + 12, aw = w - 2 * Math.max(20 * S, w * .1) - rim, ah = h - 2 * Math.max(30 * S, h * .12) - rim - 28;
+  const max = Math.max(...TUNE.boards) * 2, [cell, cols] = fit(max, aw, ah), c = Math.min(cell, 108);
+  inner = [c * cols, c * max / cols];
+  const yw = Math.round((inner[0] + rim) / S), yh = Math.round((inner[1] + rim + 28) / S);
+  Y = { x: (W - yw) >> 1, y: (H - yh) >> 1, w: yw, h: yh };
+  Object.assign($('yard').style, { left: (Y.x + T) * S + 'px', top: (Y.y + T) * S + 6 + 'px', width: (Y.w - 2 * T) * S + 'px', height: (Y.h - 2 * T) * S - 6 + 'px' });
+  paintGround(); if (G) buildCards();
+}
+function paintGround() {
+  ground = document.createElement('canvas'); ground.width = W; ground.height = H;
+  const g = ground.getContext('2d'), R = seeded(77), r = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, a, b); };
+  const [base, dk, hi, grass, tip, track] = YD().look, [fl, flHi, flDk] = YD().floor;
+  r(base, 0, 0, W, H);
+  for (let i = 0; i < W * H / 260; i++) { const x = R() * W, y = R() * H, n = 5 + R() * 16; r(i % 2 ? dk : hi, x, y, n, 2); r(i % 2 ? dk : hi, x + 2, y + 2, n * .7, 1); }
+  for (let i = 0; i < W * H / 420; i++) { const x = R() * W, y = R() * H; r(grass, x, y, 1, 3); r(grass, x + 2, y + 1, 1, 2); r(tip, x + 1, y - 1, 1, 3); }
+  for (let i = 0; i < H; i += 5) { r(track, W * .06 + Math.sin(i / 30) * 4, i, 4, 3); r(track, W * .06 + 13 + Math.sin(i / 30) * 4, i, 4, 3); }
+  const free = (x, y, a, b) => x + a < Y.x - 4 || x > Y.x + Y.w + 4 || y + b < Y.y - 4 || y > Y.y + Y.h + 4;
+  for (let i = 0; i < W * H / 3200; i++) { const s = [rock, shrub, shrub][i % 3], x = R() * W | 0, y = R() * H | 0; if (free(x, y, 14, 14)) g.drawImage(s, x, y); }
+  const prop = PROPS[YD().prop]; if (Y.x > prop.width + 8) { g.drawImage(prop, 4, H * .72 - prop.height | 0); g.drawImage(prop, W - prop.width - 4, H * .12 | 0); }
+  r(fl, Y.x, Y.y, Y.w, Y.h);
+  for (let i = 0; i < Y.w * Y.h / 130; i++) r(i % 2 ? flHi : flDk, Y.x + R() * (Y.w - 8), Y.y + R() * (Y.h - 3), 3 + R() * 6, 1 + R() * 2);
+}
+// Screen position of a zombie's feet: side, lane and distance only, so resizing is safe
+function zpos(z) {
+  const side = z.s >> 1, l = z.q, m = (a, b) => a + (b - a) * z.d;
+  if (side === 0) return [Y.x + l * Y.w, m(Y.y + 3, 0)];
+  if (side === 2) return [Y.x + l * Y.w, m(Y.y + Y.h + 19, H + 23)];
+  const y = Y.y + 12 + l * (Y.h - 8);
+  return side === 3 ? [m(Y.x - 6, -9), y] : [m(Y.x + Y.w + 6, W + 9), y];
+}
+function upos(u) {
+  const side = u | 0, f = u - side, y = Y.y + T - 2, h = Y.h - T;
+  return side === 0 ? [Y.x + f * Y.w, y] : side === 1 ? [Y.x + Y.w - T / 2, y + f * h] : side === 2 ? [Y.x + (1 - f) * Y.w, y + h] : [Y.x + T / 2, y + (1 - f) * h];
+}
+function segRect(s) {
+  const side = s >> 1, h = s & 1, hw = Y.w / 2, hh = (Y.h - 2 * T) / 2;
+  return side === 0 ? [Y.x + h * hw, Y.y, hw, T] : side === 2 ? [Y.x + h * hw, Y.y + Y.h - T, hw, T]
+    : [side === 3 ? Y.x : Y.x + Y.w - T, Y.y + T + h * hh, T, hh];
+}
+
+// ---------- Drawing ----------
+function drawFence(s) {
+  let [x, y, w, h] = segRect(s); const side = s >> 1, flat = side % 2 === 0, hp = G.fence[s] / maxHp(s), lv = G.lv[s], R = seeded(100 + s * 37);
+  if (shake[s] > 0 && !calm) { if (flat) y += Math.random() < .5 ? 1 : -1; else x += Math.random() < .5 ? 1 : -1; }
+  x |= 0; y |= 0; w = Math.ceil(w); h = Math.ceil(h);
+  const len = flat ? w : h, put = (c, a, b, n, m) => { ctx.fillStyle = c; flat ? ctx.fillRect(x + a, y + b, n, m) : ctx.fillRect(x + b, y + a, m, n); };
+  put('#1d1221', 0, 0, len, T);
+  for (let a = 1; a < len - 1;) {
+    const n = Math.min(len - 1 - a, 10 + (R() * 12 | 0)), [c, hi] = [[['#5f8f8c', '#86b5ab'], ['#b5653a', '#d98a55'], ['#8d8f94', '#b8bab8'], ['#9c4f33', '#bd6c44']], [['#7f8f9c', '#a3b3bd'], ['#75858f', '#97a8b2']], [['#4a5c70', '#6b8096'], ['#435468', '#61778c']]][lv - 1].at(R() * 4 & (lv > 1 ? 1 : 3));
+    put(c, a, 1, n - 1, T - 2); for (let i = a; i < a + n - 1; i += 3) put(hi, i, 1, 1, T - 2); put('#1d122155', a, T - 4, n - 1, 3);
+    if (lv > 1) { put('#1d1221', a, 6, n - 1, 2); put('#f6ead0', a + 1, 2, 1, 1); put('#f6ead0', a + n - 3, 2, 1, 1); } a += n;
+  }
+  if (lv > 2) for (let a = 4; a < len - 4; a += 7) { const o = side === 0 || side === 3; put('#1d1221', a - 1, o ? -4 : T, 4, 4); put('#f6ead0', a, o ? -3 : T, 2, 3); }
+  if (tool && !blocked(tool, s) && (calm || performance.now() % 600 < 400)) { put('#ffd34d', 0, 0, len, 2); put('#ffd34d', 0, T - 2, len, 2); put('#ffd34d', 0, 0, 2, T); put('#ffd34d', len - 2, 0, 2, T); }
+  const holes = Math.ceil((1 - hp) * len / 6);
+  for (let i = 0; i < holes; i++) { const a = R() * (len - 8) | 0, b = 1 + (R() * 7 | 0); put('#1d1221', a, b, 3 + (R() * 5 | 0), 2 + (R() * 4 | 0)); }
+  if (flash[s] > 0) put('#ffffffaa', 0, 0, len, T);
+  if (hp < 1) {
+    const low = hp < .35, on = !low || calm || performance.now() % 500 < 300, b = side === 0 || side === 3 ? T + 1 : -4;
+    put('#1d1221', 3, b, len - 6, 3); put(on ? low ? '#ff5a36' : '#f6ead0' : '#7a2a24', 3, b, Math.max(1, (len - 6) * hp | 0), 3);
+  }
+}
+function drawCrew() {
+  const out = [[0, -4], [4, 0], [0, 3], [-4, 0]], items = [];
+  const bar = (x, y, f) => { if (f >= 1) return; ctx.fillStyle = '#1d1221'; ctx.fillRect(x - 8, y, 16, 3); ctx.fillStyle = f < .35 ? '#ff5a36' : '#ffd34d'; ctx.fillRect(x - 7, y + 1, Math.max(1, 14 * f | 0), 1); };
+  const alert = (x, y) => { if (!calm && performance.now() % 900 > 600) return; ctx.fillStyle = '#1d1221'; ctx.fillRect(x - 3, y - 9, 6, 10); ctx.fillStyle = '#ffd34d'; ctx.fillRect(x - 1, y - 8, 2, 5); ctx.fillRect(x - 1, y - 2, 2, 2); };
+  for (const f of G.folk) { const [x, y] = upos(f.u).map(Math.round), step = f.post && !f.on ? (G.t * 7 | 0) % 2 : 0, low = f.on && f.post[1] === 'emp' && f.post[0] < 2 ? 9 : 0; items.push([y + low, () => ctx.drawImage(folk[f.o][step], x - 5, y - 15 + low)]); }
+  for (let s = 0; s < 8; s++) {
+    const o = out[s >> 1], e = G.emp[s], g = G.gear[s];
+    if (e) { const [x, y] = upos(postU([s, 'emp'])).map(Math.round), X = x + o[0], Y0 = y + o[1]; items.push([y + 1, () => {
+      ctx.save(); ctx.translate(X, Y0 - 6); ctx.rotate(e.a); ctx.fillStyle = '#1d1221'; ctx.fillRect(-5, -4, 9, 8); ctx.fillRect(3, -3, 12, 6); ctx.fillStyle = '#59636b'; ctx.fillRect(-4, -3, 7, 6); ctx.fillRect(3, -2, 11, 4); ctx.fillStyle = '#a9b8c0'; ctx.fillRect(-4, -3, 18, 1);
+      if (e.cd > TUNE.turret.every - .09) { ctx.fillStyle = '#fff3a8'; ctx.fillRect(14, -4, 5, 8); } ctx.restore();
+      ctx.drawImage(bags, X - 8, Y0 - 5); bar(X, Y0 + 4, e.hp / TUNE.turret.hp); if (!manned(s, 'emp')) alert(X, Y0 - 14); }]); }
+    if (g) { const [x, y] = upos(postU([s, 'gear'])).map(Math.round), on = manned(s, 'gear'), X = x + o[0] * (on ? 1.6 : 0) | 0, Y0 = y + (on ? o[1] : 0); items.push([y + 1, () => {
+      if (s >> 1 === 3 && g.k !== 'shield') { ctx.save(); ctx.translate(X, 0); ctx.scale(-1, 1); ctx.drawImage(small[g.k], -5, Y0 - 10); ctx.restore(); } else ctx.drawImage(small[g.k], X - 5, Y0 - 10);
+      if (g.k !== 'bow') bar(X, Y0 + 1, g.left / (TUNE[g.k].shots || TUNE[g.k].hp)); if (!on) alert(X, Y0 - 12); }]); }
+  }
+  items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
+}
+let tint = 0;
+function draw(dt) {
+  ctx.drawImage(ground, 0, 0);
+  tint += (PHASES[G.ph].tint - tint) * Math.min(1, dt * .8); if (tint > .01) { ctx.fillStyle = `rgba(120,16,40,${tint})`; ctx.fillRect(0, 0, W, H); }
+  const list = G.z.map(z => [z, ...zpos(z)]).sort((a, b) => a[2] - b[2]);
+  const zed = ([z, x, y]) => {
+    const side = z.s >> 1, K = KINDS[z.k], hw = K.w >> 1, walking = z.d > (K.stop || 0), set = ART[z.k], f = (G.t * (walking ? 3 * Math.max(.7, z.v) : 5) + z.l * 9 | 0) % 2, im = set[z.o % set.length][side === 0 ? 0 : side === 2 ? 1 : 2][f];
+    x = Math.round(x + (walking && side % 2 === 0 ? Math.sin(G.t * 2 + z.l * 20) * 2 : 0)); y = Math.round(y);
+    ctx.fillStyle = '#1d122155'; ctx.fillRect(x - hw + 3, y - 2, K.w - 6, 3);
+    if (z.f > 0 && !calm) return ctx.drawImage(WHITE[z.k], x - hw, y - K.h + 1);
+    if (side === 1) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, -hw, y - K.h + 1); ctx.restore(); } else ctx.drawImage(im, x - hw, y - K.h + 1);
+    if (z.max > 2 && z.hp < z.max) { ctx.fillStyle = '#1d1221'; ctx.fillRect(x - hw, y + 1, K.w, 4); ctx.fillStyle = '#ff5a36'; ctx.fillRect(x - hw + 1, y + 2, Math.max(1, (K.w - 2) * z.hp / z.max | 0), 2); }
+  };
+  list.filter(q => q[0].s >> 1 !== 2).forEach(zed);
+  for (let s = 0; s < 8; s++) { drawFence(s); flash[s] -= dt; shake[s] -= dt; }
+  for (const [x, y] of [[Y.x, Y.y], [Y.x + Y.w - T, Y.y], [Y.x, Y.y + Y.h - T], [Y.x + Y.w - T, Y.y + Y.h - T], [Y.x + Y.w / 2 - 3, Y.y], [Y.x + Y.w / 2 - 3, Y.y + Y.h - T]]) { const n = x > Y.x && x < Y.x + Y.w - T ? 6 : T; ctx.fillStyle = '#1d1221'; ctx.fillRect(x | 0, y - 2, n, T + 3); ctx.fillStyle = '#7d5a45'; ctx.fillRect((x | 0) + 1, y - 1, n - 2, T + 1); ctx.fillStyle = '#a57b5a'; ctx.fillRect((x | 0) + 1, y - 1, n - 2, 3); }
+  list.filter(q => q[0].s >> 1 === 2).forEach(zed);
+  drawCrew();
+  fx = fx.filter(p => (p.t -= dt) > 0);
+  for (const p of fx) {
+    if (p.ring) { ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, p.ring * (1 - p.t / p.T * .8), 0, 7); ctx.stroke(); }
+    else if (p.lob) { const [a, b, c, d] = p.lob, f = 1 - p.t / p.T, n = p.big ? 8 : 5, x = a + (c - a) * f, y = b + (d - b) * f - Math.sin(f * 3.14) * 14; ctx.fillStyle = '#1d1221'; ctx.fillRect(x - n / 2 - 1 | 0, y - n / 2 - 1 | 0, n + 2, n + 2); ctx.fillStyle = '#c8f04a'; ctx.fillRect(x - n / 2 | 0, y - n / 2 | 0, n, n); }
+    else if (p.line) { ctx.strokeStyle = '#fff3a8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.line[0], p.line[1]); ctx.lineTo(p.line[2], p.line[3]); ctx.stroke(); }
+    else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; ctx.fillStyle = p.c; ctx.fillRect(p.x | 0, p.y | 0, 2, 2); }
+  }
+}
+
+// ---------- Cards and HUD ----------
+function buildCards(moved) {
+  const n = G.cards.length; if (!n) return $('ycards').replaceChildren();
+  const [cell, cols] = fit(n, inner[0], inner[1]), c = Math.floor(Math.min(cell, 120)); G.cols = cols;
+  $('ycards').style.gridTemplateColumns = `repeat(${cols},${c}px)`; $('ycards').style.gridAutoRows = c + 'px'; $('ycards').style.height = inner[1] + 'px';
+  els = G.cards.map((card, i) => {
+    const b = cardButton(i, flip);
+    if (moved && !calm) b.animate([{ transform: `translate(${rnd(-60, 60)}px,${rnd(-60, 60)}px)` }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
+    return b;
+  });
+  $('ycards').replaceChildren(...els); paintCards();
+}
+function paintCards() {
+  G.cards.forEach((c, i) => {
+    const b = els[i]; if (!b) return; const show = c.up || c.gone;
+    if (show) b.querySelector('img+img').src = faces[c.k]; paintSick(b, c);
+    b.classList.toggle('up', show); b.classList.toggle('gone', c.gone); b.disabled = c.gone;
+    b.setAttribute('aria-label', (show ? c.k : `Card ${i + 1}, face down`) + (c.sick ? ', infected' : ''));
+  });
+}
+function floatAt(el, text) {
+  const p = $('stage').getBoundingClientRect(), r = el ? el.getBoundingClientRect() : p; floatXY(r.left - p.left + r.width / 2, r.top - p.top + r.height / 2, text);
+}
+function hud() {
+  put('scrap', G.scrap); put('ammo', G.ammo); put('crew', G.folk.length); $('gauge').firstChild.style.transform = `scaleX(${G.fuel / TUNE.fuelMax})`; $('rFuel').classList.remove('low');
+  const calmNow = PHASES[G.ph].calm && mode === 'play'; $('next').hidden = !calmNow; if (calmNow) put('next', `${G.ph ? YD().last ? 'Finish' : 'Load the truck' : 'Bring them on'} (${Math.ceil(PHASES[G.ph].secs - G.pt)})`);
+  for (const [k, , pay] of TOOLS) { const b = $('t-' + k), c = cost(k); b.classList.toggle('poor', G[pay] < c); b.classList.toggle('free', k === 'turret' && G.free > 0); b.setAttribute('aria-pressed', tool === k); put('c-' + k, k === 'turret' && G.free ? `Free x${G.free}` : c + ' ' + pay); } put('clock', mmss(G.t));
+  put('cyc', `Yard ${G.cyc}/3`); const boss = G.z.find(z => z.boss);
+  PHASES.forEach((P, i) => { const el = $('w' + i), now = i === G.ph; el.classList.toggle('now', now); el.firstChild.style.transform = `scaleX(${now ? P.secs ? Math.min(1, G.pt / P.secs) : boss ? boss.hp / boss.max : 0 : i < G.ph ? 1 : 0})`; });
+  $('timer').firstChild.style.transform = `scaleX(${Math.max(0, G.left / G.limit)})`; $('timer').classList.toggle('low', G.left < 8);
+}
+
+// Taps outside the cards: the fence itself repairs, anything beyond it shoots
+field.addEventListener('pointerdown', e => {
+  if (scene !== Yard || mode !== 'play' || e.button) return;
+  const r = field.getBoundingClientRect(), x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S;
+  for (let s = 0; s < 8; s++) { const [a, b, w, h] = segRect(s), side = s >> 1, i = 5; if (x >= a - (side === 1 ? i : 0) && x < a + w + (side === 3 ? i : 0) && y >= b - (side === 2 ? i : 0) && y < b + h + (side === 0 ? i : 0)) return tool ? place(tool, s) : repair(s); }
+  let best, near = 22; for (const z of G.z) { const [zx, zy] = zpos(z), d = Math.hypot(zx - x, zy - (KINDS[z.k].h >> 1) - y) - (KINDS[z.k].w - 18) / 2; if (d < near) near = d, best = z; }
+  if (best) shoot(best);
+});
+
+const mast = sprite(34, 70, p => { for (let i = 0; i < 60; i++) { const w = 3 + i * .2; p.r('#b8c4c4', 16 - w / 2 | 0, 8 + i, 2, 1); p.r('#8b98a0', 16 + w / 2 | 0, 8 + i, 2, 1); if (i % 9 === 0) p.r('#d9663f', 16 - w / 2 | 0, 8 + i, w + 2 | 0, 2); } p.r('#ff5a36', 15, 2, 4, 4); p.r('#f6ead0', 16, 5, 2, 4); for (const x of [6, 25]) { p.r('#d8d2c0', x, 14, 3, 8); p.r('#8b8578', x < 16 ? x + 3 : x - 6, 17, 6, 2); } });
+const pumps = sprite(44, 42, p => { p.r('#d23a3a', 1, 2, 42, 9); p.r('#f6ead0', 1, 6, 42, 2); p.r('#8b8578', 4, 11, 3, 28); p.r('#8b8578', 37, 11, 3, 28); for (const x of [10, 24]) { p.r('#f7f1e1', x, 20, 10, 19); p.r('#2f8f8b', x, 20, 10, 3); p.r('#1d1221', x + 2, 25, 6, 4); p.r('#ffd34d', x + 3, 26, 3, 1); } p.r('#59636b', 2, 38, 40, 3); });
+const ambulance = sprite(42, 26, p => { p.r('#f7f1e1', 1, 3, 28, 17); p.r('#f7f1e1', 29, 9, 11, 11); p.r('#a9cbe6', 32, 10, 6, 5); p.r('#e23b3b', 1, 14, 39, 2); p.r('#e23b3b', 13, 5, 3, 8); p.r('#e23b3b', 10, 8, 9, 2); p.r('#ff5a36', 24, 1, 4, 2); p.disk('#33272f', 9, 20, 4); p.disk('#33272f', 32, 20, 4); p.disk('#8b8578', 9, 20, 1.6); p.disk('#8b8578', 32, 20, 1.6); });
+const crates = sprite(42, 32, p => { for (const [x, y] of [[1, 17], [16, 17], [8, 3]]) { p.r('#5f7a45', x, y, 14, 13); p.r('#86a562', x, y, 14, 2); p.r('#465c32', x, y + 6, 14, 1); p.r('#ffd34d', x + 5, y + 4, 4, 5); } p.r('#8b8578', 32, 8, 2, 22); p.r('#5f7a45', 34, 8, 7, 5); });
+const PROPS = { wreck, mast, pumps, ambulance, crates };
+$('waves').innerHTML = '<span id="cyc"></span>' + PHASES.map((P, i) => `<span id="w${i}" class="${P.calm ? 'calm' : ''}"><i></i><b>${P.name}</b></span>`).join('');
+$('tools').innerHTML = TOOLS.map(([k, n], i) => `<button class="tool" id="t-${k}" aria-pressed="false"><img alt="" src="${icons[k].toDataURL()}"><b>${n} <kbd>${i + 1}</kbd></b><small id="c-${k}"></small></button>`).join('');
+TOOLS.forEach(([k]) => $('t-' + k).onclick = () => pick(k));
+$('next').onclick = moveOn;
+function key(e) { const t = TOOLS[+e.key - 1]; if (t) pick(t[0]); if (e.key === 'Escape' && tool) { tool = null; return true; } }
+function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; tool = null; fx = []; tint = 0; flash.fill(0); shake.fill(0); layout(); deal(); mode = 'play'; enter(0); }
+function restore(g, ok, bad) { G = g; done = ok; failed = bad; layout(); }
+return { YARDS, start, restore, update, draw, hud, layout, key, get G() { return G; }, bot: { flip, shoot, pick, place, repair, moveOn, blocked, cost, maxHp, TUNE, PHASES, KINDS, ITEMS } };
+})();
