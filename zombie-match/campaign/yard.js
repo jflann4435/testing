@@ -1,4 +1,4 @@
-// The yard: hold the fence while you match, until the boss falls. Adapted from the endless prototype.
+// The yard: hold the fence while you match, until the boss falls. Shared by the region's yards and the short fights for footholds.
 const Yard = (() => {
 // ---------- Tuning: every number that sets the feel of the game ----------
 const TUNE = {
@@ -29,9 +29,10 @@ const ITEMS = {
   gear: ['scrap', 6], pipe: ['scrap', 6], tyre: ['scrap', 6], plank: ['scrap', 5], spring: ['scrap', 5],
   medkit: ['health', 12], bandage: ['health', 8], pills: ['health', 8],
   shells: ['ammo', 3], box: ['ammo', 2], mag: ['ammo', 3], gun: ['ammo', 2],
-  can: ['fuel', 9], barrel: ['fuel', 9], pump: ['fuel', 9],
+  can: ['fuel', 3], barrel: ['fuel', 3], pump: ['fuel', 3],
   survivor: ['people', 1], pair: ['people', 2], turret: ['turret', 1]
 };
+const PLAIN = Object.keys(ITEMS); for (const k in SPECIAL) ITEMS[k] = ['power', 1]; ITEMS.photo = ['photo', 1];
 // Resource mix as boards grow: a board of n pairs uses the first n
 const MIX = ['scrap', 'ammo', 'people', 'scrap', 'health', 'fuel', 'scrap', 'people', 'ammo', 'fuel', 'health', 'ammo'];
 
@@ -53,7 +54,8 @@ const KINDS = {
   tank: { hp: 10, speed: .55, bite: 11, every: 1.6, weight: 1.6, from: [3, 2], name: 'Tanks', tip: 'Your own shots hit them hardest' },
   brute: { boss: 1, speed: .55, bite: 12, every: 1.6, name: 'The Brute' },
   spewer: { boss: 1, speed: .6, bite: 11, every: 2, stop: .42, name: 'The Spewer' },
-  carrier: { boss: 1, speed: .5, bite: 10, every: 1.8, brood: 2.6, name: 'The Carrier' }
+  carrier: { boss: 1, speed: .5, bite: 10, every: 1.8, brood: 2.6, name: 'The Carrier' },
+  hollow: { boss: 1, speed: .5, bite: 10, every: 1.8, eat: 6, brood: 5, name: 'The Hollow' } // it swaps your cards
 };
 // How a yard's danger, 0 to 2, changes the crowd and the boss
 const THREAT = { gap: [1.25, 1, .8], boss: [.85, 1, 1.2] };
@@ -63,9 +65,14 @@ const YARDS = [
   { name: 'Filling station', boss: 'spewer', bossHp: 55, gap: .35, room: 12, timer: .3, fence: 1, look: ['#a0734f', '#936747', '#ae805a', '#7d5a35', '#c79a63', '#7f5a41'], floor: ['#4a4552', '#545060', '#403b48'], prop: 'pumps' },
   { name: 'Radio hill', boss: 'carrier', bossHp: 60, gap: .25, room: 14, timer: .6, fence: 1, last: 1, look: ['#4a5a52', '#42514a', '#53655b', '#33433c', '#6f8a76', '#3a4740'], floor: ['#3d3547', '#463d51', '#342d3e'], prop: 'mast' },
   { name: 'Hospital', boss: 'spewer', bossHp: 55, gap: .35, room: 15, timer: .3, fence: 1, look: ['#77856f', '#6c7a65', '#84927b', '#4f6350', '#a4b38c', '#5f6b5a'], floor: ['#4d4a5c', '#58556a', '#423f50'], prop: 'ambulance' },
-  { name: 'Army depot', boss: 'brute', bossHp: 60, gap: .35, room: 12, timer: .3, fence: 1, look: ['#80794f', '#757046', '#8d865b', '#5a5a32', '#a9a060', '#676239'], floor: ['#454a4a', '#505656', '#3b4040'], prop: 'crates' }
+  { name: 'Army depot', boss: 'brute', bossHp: 60, gap: .35, room: 12, timer: .3, fence: 1, look: ['#80794f', '#757046', '#8d865b', '#5a5a32', '#a9a060', '#676239'], floor: ['#454a4a', '#505656', '#3b4040'], prop: 'crates' },
+  { name: 'School', look: ['#8a8a58', '#7f7f50', '#979764', '#5d6a38', '#b3b070', '#6d6d48'], floor: ['#5a4a52', '#66555e', '#4c3e46'], prop: 'bus' },
+  { name: 'Farmstead', look: ['#a08a48', '#947f40', '#b09a56', '#7a7030', '#d9bd62', '#80703c'], floor: ['#5a4636', '#665040', '#4b3a2c'], prop: 'silo' },
+  { name: 'Rail yard', look: ['#80766c', '#756b62', '#8d8378', '#5f6048', '#a29a80', '#5f5650'], floor: ['#46404c', '#514a58', '#3a3540'], prop: 'boxcar' },
+  { name: 'Police station', look: ['#6f7a80', '#657076', '#7c878d', '#4c5c4c', '#95a58c', '#565f64'], floor: ['#3f4658', '#4a5266', '#353b4b'], prop: 'cruiser' },
+  { name: 'The bridge', look: ['#4f7890', '#476e86', '#5b869e', '#3d6078', '#8fb8c8', '#3a5c72'], floor: ['#55505c', '#625c6a', '#48434e'], prop: 'boxcar' }
 ];
-const YD = () => YARDS[G.place ?? G.cyc - 1];
+const YD = () => YARDS[G.place];
 const faces = {}; for (const k in ITEMS) faces[k] = cardFace(k, ITEMS[k][0]);
 const ART = {
   walker: zombies,
@@ -75,16 +82,17 @@ const ART = {
   tank: [ghoul(26, 28, { head: 8, body: 14, torso: 12, leg: 5, arm: 4, sk: '#9a7bc0', dk: '#6a4f92', shirt: '#4a3a6b', legs: '#33293f', plate: 1 })],
   brute: [ghoul(34, 34, { head: 11, body: 18, torso: 14, leg: 6, arm: 6, sk: '#c85a5a', dk: '#8a3038', shirt: '#5a2a30', legs: '#2f2028', horn: 1, plate: 1 })],
   spewer: [ghoul(32, 34, { head: 14, body: 14, torso: 12, leg: 5, arm: 4, sk: '#5fcf9a', dk: '#2f8a68', shirt: '#2f5a5c', legs: '#22383d', belly: '#a6e04a', glow: '#f0ff9a', maw: 1, horn: 1 })],
-  carrier: [ghoul(36, 34, { head: 9, body: 20, torso: 16, leg: 4, arm: 4, sk: '#e0a85a', dk: '#a06a2c', shirt: '#8a4a2a', legs: '#4a2a20', belly: '#c8642a', glow: '#ffe37a', horn: 1 })]
+  carrier: [ghoul(36, 34, { head: 9, body: 20, torso: 16, leg: 4, arm: 4, sk: '#e0a85a', dk: '#a06a2c', shirt: '#8a4a2a', legs: '#4a2a20', belly: '#c8642a', glow: '#ffe37a', horn: 1 })],
+  hollow: [ghoul(36, 38, { head: 14, body: 14, torso: 15, leg: 7, arm: 5, sk: '#d8d2e8', dk: '#8a80a8', shirt: '#2b2140', legs: '#1d1730', hair: '#1d1221', eye: '#5fd0ee', maw: 1, horn: 1 })]
 };
 const WHITE = {}; for (const k in ART) { WHITE[k] = white(ART[k][0][0][0]); KINDS[k].h = ART[k][0][0][0].height; KINDS[k].w = ART[k][0][0][0].width; }
 // ---------- Game state: plain data only ----------
 let G, done, failed;
 const fresh = c => ({
   twist: c.twist, sickIn: 0,
-  v: 1, t: 0, place: c.yard, threat: c.threat ?? 1, cyc: c.leg + 1, ph: 0, pt: 0, met: Object.keys(KINDS).filter(k => KINDS[k].from && KINDS[k].from[0] <= c.leg), beat: 0, scrap: c.scrap, ammo: c.ammo, fuel: c.fuel, free: (c.perk.turrets || 0) + (c.free || 0), z: [],
+  v: 1, t: 0, place: c.yard, threat: c.threat ?? 1, cyc: c.cyc, gap: c.gap, bossHp: c.bossHp, boss: c.boss, timer: c.timer, room: c.room, last: c.last, raid: c.raid, ease: c.ease || 0, label: c.label, pack: c.pack, skill: c.skill, photo: c.photo ? 1 : 0, chill: 0, fogAt: 0, fogIn: 4, ph: 0, pt: 0, met: [...c.met], beat: 0, scrap: c.scrap, ammo: c.ammo, fuel: c.fuel, free: (c.raid ? 0 : c.perk.turrets || 0) + (c.free || 0), z: [],
   // Eight fence sections, two per side, clockwise from the top: health, level, turret, wall gear
-  fence: Array(8).fill(TUNE.fenceHp[YARDS[c.yard].fence]), lv: Array(8).fill(YARDS[c.yard].fence), emp: Array(8).fill(null), gear: Array(8).fill(null),
+  fence: Array(8).fill(TUNE.fenceHp[c.fence || 1]), lv: Array(8).fill(c.fence || 1), emp: Array(8).fill(null), gear: Array(8).fill(null),
   folk: c.crew.map((p, i) => ({ ...p, u: 3.95 - i * .06, post: null })), spawnIn: 1.5,
   board: -1, cards: [], up: [], hold: 0, left: 0, limit: 1, streak: 0,
   stat: { pairs: 0, tries: 0, boards: 0, kills: 0, resets: 0, best: 0, built: 0, crew: 0, bosses: 0 }
@@ -95,21 +103,24 @@ function deal() {
   G.board++;
   const pairs = TUNE.boards[Math.min(PHASES[G.ph].board + G.cyc - 1, TUNE.boards.length - 1)], three = need() > 2;
   const n = three ? Math.round(pairs / 3) * 2 : pairs; // about as many cards either way, and always an even number of triples to fill the grid
-  const pool = {}; for (const k of shuffle(Object.keys(ITEMS))) (pool[ITEMS[k][0]] ||= []).push(k);
-  const ks = MIX.slice(0, n).map((kind, i) => kind === 'people' && G.folk.length >= YD().room ? (i < 6 ? 'scrap' : 'health') : kind).map(kind => pool[kind].pop());
-  if (YD().last) ks.forEach((k, i) => { if (ITEMS[k][0] === 'fuel') ks[i] = (i === 5 ? pool.ammo : pool.scrap).pop() || pool.fuel.pop(); }); // nowhere left to drive
+  const pool = {}; for (const k of shuffle(PLAIN)) (pool[ITEMS[k][0]] ||= []).push(k);
+  const ks = MIX.slice(0, n).map((kind, i) => kind === 'people' && G.folk.length >= G.room ? (i < 6 ? 'scrap' : 'health') : kind).map(kind => pool[kind].pop());
+  if (G.last) ks.forEach((k, i) => { if (ITEMS[k][0] === 'fuel') ks[i] = (i === 5 ? pool.ammo : pool.scrap).pop() || pool.fuel.pop(); }); // nowhere left to drive
   if (G.board > 0 && Math.random() < TUNE.freeTurretChance) ks[n - 1] = 'turret';
+  slipIn(ks, Object.keys(G.pack), k => ITEMS[k][0]);
+  if (G.photo === 1 && G.board > 0) ks[ks.findLastIndex(k => !SPECIAL[k])] = 'photo';
   G.cards = shuffle(ks.flatMap(k => Array(need()).fill(k))).map(k => ({ k, up: false, gone: false }));
-  G.up = []; G.hold = 0; G.limit = G.left = TUNE.timerBase + Math.max(TUNE.timerPerPairMin, TUNE.timerPerPair - YD().timer) * n * (three ? TUNE.tripleTimer : 1);
+  G.up = []; G.hold = 0; G.limit = G.left = TUNE.timerBase + Math.max(TUNE.timerPerPairMin, TUNE.timerPerPair - G.timer) * n * (three ? TUNE.tripleTimer : 1);
   if (G.twist === 'infect') { G.cards[Math.random() * G.cards.length | 0].sick = true; G.sickIn = TUNE.spread; }
-  buildCards();
+  if (G.skill.spotter) peek(G.cards, G.skill.spotter, 1.6);
+  buildCards(); if (G.twist === 'fog') { fogUp(G.cards, G.cols, G.fogAt); paintCards(); }
 }
 // Clear every infected card and the board stays clean
 function spread() { const j = creep(G.cards, G.cols); if (j < 0) return; paintCards(); if (!calm) els[j]?.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 260); }
 function flip(i) {
   if (mode !== 'play') return;
   if (G.hold > 0) hideMiss();
-  const c = G.cards[i]; if (!c || c.up || c.gone) return;
+  const c = G.cards[i]; if (!c || c.up || c.gone) return; if (c.fog) { sfx.no(); return say('The fog is on that one'); }
   c.up = true; G.up.push(i); sfx.flip();
   if (G.up.length > 1) {
     const same = G.cards[G.up[0]].k === c.k; if (!same || G.up.length === need()) G.stat.tries++;
@@ -120,20 +131,33 @@ function flip(i) {
 }
 function hideMiss() { for (const j of G.up) { G.cards[j].up = false; els[j]?.classList.remove('miss'); } G.up = []; G.hold = 0; paintCards(); }
 function matched(set) {
-  const b = set.at(-1), sick = set.some(j => G.cards[j].sick), [kind, base] = sick ? ['none', 0] : ITEMS[G.cards[b].k], who = [];
+  const b = set.at(-1), sick = set.some(j => G.cards[j].sick), [kind, base] = sick && G.cards[b].k !== 'photo' ? ['none', 0] : ITEMS[G.cards[b].k], who = [];
   G.streak++; G.stat.pairs++; G.stat.best = Math.max(G.stat.best, G.streak);
-  const n = Math.round(base * (need() > 2 ? TUNE.triplePay : 1) * (1 + TUNE.streakBonus * Math.min(G.streak - 1, TUNE.streakMax)));
-  if (sick) G.stat.sick = (G.stat.sick || 0) + 1; else if (kind === 'health') heal(n);
+  let n = Math.round(base * (need() > 2 ? TUNE.triplePay : 1) * (1 + TUNE.streakBonus * Math.min(G.streak - 1, TUNE.streakMax)));
+  if (sick && kind !== 'photo') G.stat.sick = (G.stat.sick || 0) + 1; let special = '';
+  if (kind === 'power') special = unleash(G.cards[b].k); else if (kind === 'photo') { G.photo = 2; special = 'You remember something'; sfx.clear(); }
+  else if (kind === 'health') heal(n = Math.round(n * (1 + .3 * G.skill.medic)));
   else if (kind === 'people') { for (let i = 0; i < base; i++) { const p = newPerson(); who.push(p.n); G.folk.push({ ...p, u: 3.95 - i * .06, post: null }); } G.stat.crew += base; sfx.join(); }
-  else if (kind === 'turret') G.free++; else if (kind === 'fuel') G.fuel = Math.min(TUNE.fuelMax, G.fuel + n); else G[kind] += n;
-  const text = sick ? 'Infection cleared' : kind === 'scrap' ? `+${n} scrap` : kind === 'ammo' || kind === 'fuel' ? `+${n} ${kind}` : kind === 'people' ? `${who.join(' and ')} joined` : kind === 'turret' ? 'Free turret' : `Whole fence +${n}`;
+  else if (kind === 'turret') G.free++; else if (kind === 'fuel') G.fuel = Math.min(TUNE.fuelMax, G.fuel + n); else if (kind !== 'none') G[kind] += n;
+  const text = special || (kind === 'none' ? 'Infection cleared' : kind === 'scrap' ? `+${n} scrap` : kind === 'ammo' || kind === 'fuel' ? `+${n} ${kind}` : kind === 'people' ? `${who.join(' and ')} joined` : kind === 'turret' ? 'Free turret' : `Whole fence +${n}`);
   for (const j of set) G.cards[j].gone = true;
   floatAt(els[b], text + (G.streak > 1 ? `, ${G.streak} in a row` : '')); sfx.match(Math.min(G.streak, 6)); G.up = [];
   const boss = G.z.find(z => z.boss); if (boss) { const r = els[b]?.getBoundingClientRect(), o = field.getBoundingClientRect(); hit(boss, TUNE.matchHitsBoss + (need() > 2 ? TUNE.tripleHit : 0) + Math.min(G.streak - 1, 4), r && [(r.left - o.left + r.width / 2) / S, (r.top - o.top + r.height / 2) / S]); }
   if (G.cards.every(c => c.gone)) {
     G.stat.boards++; G.scrap += TUNE.clearBonus.scrap; G.ammo += TUNE.clearBonus.ammo;
     say(`Board cleared: +${TUNE.clearBonus.scrap} scrap, +${TUNE.clearBonus.ammo} ammo`); sfx.clear(); deal();
-  }
+  } else if (G.twist === 'swap' && trade(G.cards, els)) sfx.bump();
+}
+// What a special card does here
+function unleash(id) {
+  const n = power(G.pack[id]);
+  if (id === 'magnet') G.scrap += n(18); else if (id === 'ammocrate') G.ammo += n(7); else if (id === 'rack') G.fuel = Math.min(TUNE.fuelMax, G.fuel + n(10));
+  else if (id === 'fire') { const q = [0, 1, 2, 3].map(s => G.z.filter(z => z.s >> 1 === s).reduce((a, z) => a + (z.boss ? 3 : 1), 0)), s = q.indexOf(Math.max(...q)); sfx.boom(); for (const z of [...G.z]) if (z.s >> 1 === s && G.z.includes(z)) { const [x, y] = mid(z); burst(x, y, ['#ffd34d', '#ff5a36', '#fff3a8'], 10, 1.2); hit(z, n(3) * (z.boss ? 2 : 1)); } }
+  else if (id === 'lantern') peek(G.cards, n(2), 1.8);
+  else if (id === 'welder') { const f = [0, 1, 2, 3, 4, 5, 6, 7].sort((a, b) => G.fence[a] / maxHp(a) - G.fence[b] / maxHp(b))[0]; mend(f, n(90)); sfx.fix(); }
+  else if (id === 'siren') { sfx.horn(); for (const z of G.z) z.d = Math.min(1, z.d + n(30) / 100 * (z.boss ? .5 : 1)); }
+  else if (id === 'frost') G.chill = n(4); else if (id === 'clover') G.streak += n(2);
+  return SPECIAL[id].name;
 }
 function reshuffle() {
   G.stat.resets++; G.streak = 0; G.up = []; G.hold = 0;
@@ -148,7 +172,7 @@ function heal(n) { for (let s = 0; s < 8; s++) mend(s, n); }
 function repair(s) {
   if (G.fence[s] >= maxHp(s) && !(G.emp[s]?.hp < TUNE.turret.hp)) return;
   if (G.scrap < TUNE.repairCost) return broke('rScrap', 'Not enough scrap');
-  G.scrap -= TUNE.repairCost; mend(s, TUNE.repairHp); sfx.fix();
+  G.scrap -= TUNE.repairCost; mend(s, Math.round(TUNE.repairHp * (1 + .3 * G.skill.mechanic))); sfx.fix();
 }
 
 // ---------- Building: pick a tool, then tap a fence section ----------
@@ -202,7 +226,7 @@ function crew(dt) {
     let best; for (const z of G.z) if (z.s >> 1 === s >> 1 && z.d < .8 && (!best || z.d < best.d)) best = z;
     if (!best) continue;
     const kind = t === 'emp' ? 'turret' : w.k, [x, y] = upos(postU([s, t])), [zx, zy] = mid(best);
-    w.cd = TUNE[kind].every; w.a = Math.atan2(zy - y, zx - x); hit(best, 1, [x, y - 5]); if (best.hp <= 0) G.stat.crewKills = (G.stat.crewKills || 0) + 1;
+    w.cd = TUNE[kind].every / (1 + .15 * G.skill.gunner); w.a = Math.atan2(zy - y, zx - x); hit(best, 1, [x, y - 5]); if (best.hp <= 0) G.stat.crewKills = (G.stat.crewKills || 0) + 1;
     kind === 'bow' ? sfx.arrow() : sfx.burst();
     if (kind === 'gun' && --w.left <= 0) { G.gear[s] = null; floatXY(x * S, y * S, 'Gun empty'); }
   }
@@ -232,7 +256,7 @@ function die(z) {
   if (z.boss) {
     const r = TUNE.bossReward; G.stat.bosses++; G.scrap += r.scrap; G.ammo += r.ammo; heal(r.heal); sfx.boom();
     fx.push({ ring: 90, x, y, t: .5, T: .5 }); for (const q of [...G.z]) die(q);
-    enter(5); banner(`${KINDS[z.k].name} is down`, YD().last ? 'The hill is yours' : 'The yard is yours. Match what you can, then load the truck.'); sfx.clear();
+    enter(5); banner(`${KINDS[z.k].name} is down`, G.last ? 'The hill is yours' : 'The yard is yours. Match what you can, then load the truck.'); sfx.clear();
   }
 }
 function blast(x, y) {
@@ -244,13 +268,13 @@ const open = k => { const [c, p] = KINDS[k].from; return G.cyc > c || G.cyc === 
 function spawn(k, at) {
   const K = KINDS[k], q = Math.random(), side = K.boss ? Math.random() < .5 ? 0 : 2 : Math.random() * 4 | 0;
   const z = { k, s: side * 2 + (q > .5 ? 1 : 0), l: rnd(.12, .88), q, d: 1, o: Math.random() * 3 | 0, b: 0, v: K.speed * rnd(.88, 1.12), hp: K.hp, ...at };
-  if (K.boss) { z.boss = 1; z.l = .5; z.hp = Math.round(YD().bossHp * THREAT.boss[G.threat ?? 1]); }
+  if (K.boss) { z.boss = 1; z.l = .5; z.hp = Math.round(G.bossHp * (1 - G.ease) * THREAT.boss[G.threat ?? 1]); }
   z.max = z.hp; G.z.push(z); lure(z.s >> 1); return z;
 }
 function enter(ph) {
   G.ph = ph; G.pt = 0; G.spawnIn = .5; const P = PHASES[ph];
-  if (P.name === 'Boss') { const k = YD().boss; spawn(k); sfx.roar(); return banner(KINDS[k].name, 'Every match hits it'); }
-  if (P.calm) { if (!ph) banner(G.twist ? TWISTS[G.twist].name : YD().name, { infect: 'Clear green cards before they spread', triples: 'Turn over all three to match them' }[G.twist] || 'Get ready. They are coming.'); return; }
+  if (P.name === 'Boss') { const k = G.boss; spawn(k); sfx.roar(); return banner(KINDS[k].name, KINDS[k].eat ? 'It eats what you remember. Every match hits it' : 'Every match hits it'); }
+  if (P.calm) { if (!ph) banner(G.raid ? 'They are back' : G.twist ? TWISTS[G.twist].name : G.label, G.raid ? 'Hold the fence until they give up' : { fog: 'You cannot turn over a card in the fog', swap: 'Two cards trade places after every match', infect: 'Clear green cards before they spread', triples: 'Turn over all three to match them' }[G.twist] || 'Get ready. They are coming.'); return; }
   const next = Object.keys(KINDS).find(k => KINDS[k].from && k !== 'walker' && open(k) && !G.met.includes(k));
   if (next) { G.met.push(next); spawn(next); banner(P.name, `New: ${KINDS[next].name}. ${KINDS[next].tip}.`); } else banner(P.name);
 }
@@ -258,24 +282,27 @@ function waves(dt) {
   const P = PHASES[G.ph]; G.pt += dt;
   if (P.beat && (G.beat -= dt) <= 0) { G.beat = P.beat; G.bn = !G.bn; sfx.drum(G.bn); }
   if (P.calm) { if (G.pt >= P.secs) moveOn(); return; }
-  if (P.secs && G.pt >= P.secs) return enter(G.ph + 1);
+  if (P.secs && G.pt >= P.secs) { if (G.raid && G.ph === 3) { for (const q of [...G.z]) die(q); enter(5); banner('The yard holds', 'They are not coming back'); return sfx.clear(); } return enter(G.ph + 1); }
   if ((G.spawnIn -= dt) > 0) return;
-  G.spawnIn = P.gap * YD().gap * THREAT.gap[G.threat ?? 1] * rnd(.7, 1.3);
+  G.spawnIn = P.gap * G.gap / (1 - G.ease) * THREAT.gap[G.threat ?? 1] * rnd(.7, 1.3);
   const ks = Object.keys(KINDS).filter(k => KINDS[k].from && open(k)); let r = Math.random() * ks.reduce((a, k) => a + KINDS[k].weight, 0);
   spawn(ks.find(k => (r -= KINDS[k].weight) <= 0) || 'walker');
 }
 // Calm phases end early if you say so
-function moveOn() { if (mode !== 'play' || !PHASES[G.ph].calm) return; if (!G.ph) return enter(1); mode = 'over'; tool = null; done(result()); }
-const result = () => ({ scrap: G.scrap, ammo: G.ammo, fuel: G.fuel, crew: G.folk.map(({ n, o }) => ({ n, o })), t: G.t, stat: G.stat });
+function moveOn() { if (mode !== 'play' || !PHASES[G.ph].calm) return; if (!G.ph) return enter(G.raid ? 2 : 1); mode = 'over'; tool = null; done(result()); }
+const result = () => ({ scrap: G.scrap, ammo: G.ammo, fuel: G.fuel, crew: G.folk.map(({ n, o, k }) => ({ n, o, k })), t: G.t, stat: G.stat, met: G.met, photo: G.photo === 2 });
 function over(s) { mode = 'over'; tool = null; sfx.end(); failed({ side: ['top', 'right', 'bottom', 'left'][s >> 1], phase: PHASES[G.ph].name, t: G.t, stat: G.stat }); }
 function update(dt) {
   G.t += dt; if (!PHASES[G.ph].calm) { G.left -= dt; if (G.twist === 'infect' && (G.sickIn -= dt) <= 0) { G.sickIn = TUNE.spread; spread(); } } // cards rest while it is calm
   if (G.hold > 0 && (G.hold -= dt) <= 0) hideMiss();
+  if (unpeek(G.cards, dt)) paintCards(); G.chill = Math.max(0, G.chill - dt);
+  if (G.twist === 'fog' && (G.fogIn -= dt) <= 0) { G.fogIn = 4; fogUp(G.cards, G.cols, ++G.fogAt); paintCards(); }
   if (G.left <= 0) reshuffle();
   waves(dt); crew(dt);
   for (const z of [...G.z]) {
-    if (!G.z.includes(z)) continue;
+    if (!G.z.includes(z)) continue; if (G.chill) { if (z.f > 0) z.f -= dt; continue; }
     const K = KINDS[z.k], off = ((z.s & 1) + z.l) / 2 - z.q, m = dt * .07 * z.v, stop = K.stop || 0; if (z.f > 0) z.f -= dt; z.q += Math.max(-m, Math.min(m, off));
+    if (K.eat && (z.eat = (z.eat || 0) + dt) >= K.eat) { z.eat = 0; if (trade(G.cards, els)) sfx.spit(); }
     if (K.brood && (z.br = (z.br || 0) + dt) >= K.brood) { z.br = 0; spawn(Math.random() < .5 ? 'runner' : 'walker', { s: z.s, q: z.q, d: Math.max(.05, z.d) }); }
     if (z.d > stop) { z.d = Math.max(stop, z.d - dt * z.v / TUNE.walkSecs); continue; }
     if (Math.abs(off) > .03) continue; // sidling along the fence to its target
@@ -387,6 +414,7 @@ function draw(dt) {
     if (side === 1) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, -hw, y - K.h + 1); ctx.restore(); } else ctx.drawImage(im, x - hw, y - K.h + 1);
     if (z.max > 2 && z.hp < z.max) { ctx.fillStyle = '#1d1221'; ctx.fillRect(x - hw, y + 1, K.w, 4); ctx.fillStyle = '#ff5a36'; ctx.fillRect(x - hw + 1, y + 2, Math.max(1, (K.w - 2) * z.hp / z.max | 0), 2); }
   };
+  if (G.chill) { ctx.fillStyle = 'rgba(120,200,235,.22)'; ctx.fillRect(0, 0, W, H); }
   list.filter(q => q[0].s >> 1 !== 2).forEach(zed);
   for (let s = 0; s < 8; s++) { drawFence(s); flash[s] -= dt; shake[s] -= dt; }
   for (const [x, y] of [[Y.x, Y.y], [Y.x + Y.w - T, Y.y], [Y.x, Y.y + Y.h - T], [Y.x + Y.w - T, Y.y + Y.h - T], [Y.x + Y.w / 2 - 3, Y.y], [Y.x + Y.w / 2 - 3, Y.y + Y.h - T]]) { const n = x > Y.x && x < Y.x + Y.w - T ? 6 : T; ctx.fillStyle = '#1d1221'; ctx.fillRect(x | 0, y - 2, n, T + 3); ctx.fillStyle = '#7d5a45'; ctx.fillRect((x | 0) + 1, y - 1, n - 2, T + 1); ctx.fillStyle = '#a57b5a'; ctx.fillRect((x | 0) + 1, y - 1, n - 2, 3); }
@@ -415,7 +443,7 @@ function buildCards(moved) {
 }
 function paintCards() {
   G.cards.forEach((c, i) => {
-    const b = els[i]; if (!b) return; const show = c.up || c.gone;
+    const b = els[i]; if (!b) return; const show = c.up || c.gone || c.peek > 0; b.classList.toggle('peek', c.peek > 0 && !c.up); b.classList.toggle('fog', !!c.fog && !show);
     if (show) b.querySelector('img+img').src = faces[c.k]; paintSick(b, c);
     b.classList.toggle('up', show); b.classList.toggle('gone', c.gone); b.disabled = c.gone;
     b.setAttribute('aria-label', (show ? c.k : `Card ${i + 1}, face down`) + (c.sick ? ', infected' : ''));
@@ -426,10 +454,10 @@ function floatAt(el, text) {
 }
 function hud() {
   put('scrap', G.scrap); put('ammo', G.ammo); put('crew', G.folk.length); $('gauge').firstChild.style.transform = `scaleX(${G.fuel / TUNE.fuelMax})`; $('rFuel').classList.remove('low');
-  const calmNow = PHASES[G.ph].calm && mode === 'play'; $('next').hidden = !calmNow; if (calmNow) put('next', `${G.ph ? YD().last ? 'Finish' : 'Load the truck' : 'Bring them on'} (${Math.ceil(PHASES[G.ph].secs - G.pt)})`);
+  const calmNow = PHASES[G.ph].calm && mode === 'play'; $('next').hidden = !calmNow; if (calmNow) put('next', `${G.ph ? G.raid ? 'Head back' : G.last ? 'Finish' : 'Load the truck' : 'Bring them on'} (${Math.ceil(PHASES[G.ph].secs - G.pt)})`);
   for (const [k, , pay] of TOOLS) { const b = $('t-' + k), c = cost(k); b.classList.toggle('poor', G[pay] < c); b.classList.toggle('free', k === 'turret' && G.free > 0); b.setAttribute('aria-pressed', tool === k); put('c-' + k, k === 'turret' && G.free ? `Free x${G.free}` : c + ' ' + pay); } put('clock', mmss(G.t));
-  put('cyc', `Yard ${G.cyc}/3`); const boss = G.z.find(z => z.boss);
-  PHASES.forEach((P, i) => { const el = $('w' + i), now = i === G.ph; el.classList.toggle('now', now); el.firstChild.style.transform = `scaleX(${now ? P.secs ? Math.min(1, G.pt / P.secs) : boss ? boss.hp / boss.max : 0 : i < G.ph ? 1 : 0})`; });
+  put('cyc', G.raid ? 'Defence' : G.label); const boss = G.z.find(z => z.boss);
+  PHASES.forEach((P, i) => { const el = $('w' + i), now = i === G.ph; el.hidden = !!G.raid && (i === 1 || i === 4); el.classList.toggle('now', now); el.firstChild.style.transform = `scaleX(${now ? P.secs ? Math.min(1, G.pt / P.secs) : boss ? boss.hp / boss.max : 0 : i < G.ph ? 1 : 0})`; });
   $('timer').firstChild.style.transform = `scaleX(${Math.max(0, G.left / G.limit)})`; $('timer').classList.toggle('low', G.left < 8);
 }
 
@@ -446,7 +474,11 @@ const mast = sprite(34, 70, p => { for (let i = 0; i < 60; i++) { const w = 3 + 
 const pumps = sprite(44, 42, p => { p.r('#d23a3a', 1, 2, 42, 9); p.r('#f6ead0', 1, 6, 42, 2); p.r('#8b8578', 4, 11, 3, 28); p.r('#8b8578', 37, 11, 3, 28); for (const x of [10, 24]) { p.r('#f7f1e1', x, 20, 10, 19); p.r('#2f8f8b', x, 20, 10, 3); p.r('#1d1221', x + 2, 25, 6, 4); p.r('#ffd34d', x + 3, 26, 3, 1); } p.r('#59636b', 2, 38, 40, 3); });
 const ambulance = sprite(42, 26, p => { p.r('#f7f1e1', 1, 3, 28, 17); p.r('#f7f1e1', 29, 9, 11, 11); p.r('#a9cbe6', 32, 10, 6, 5); p.r('#e23b3b', 1, 14, 39, 2); p.r('#e23b3b', 13, 5, 3, 8); p.r('#e23b3b', 10, 8, 9, 2); p.r('#ff5a36', 24, 1, 4, 2); p.disk('#33272f', 9, 20, 4); p.disk('#33272f', 32, 20, 4); p.disk('#8b8578', 9, 20, 1.6); p.disk('#8b8578', 32, 20, 1.6); });
 const crates = sprite(42, 32, p => { for (const [x, y] of [[1, 17], [16, 17], [8, 3]]) { p.r('#5f7a45', x, y, 14, 13); p.r('#86a562', x, y, 14, 2); p.r('#465c32', x, y + 6, 14, 1); p.r('#ffd34d', x + 5, y + 4, 4, 5); } p.r('#8b8578', 32, 8, 2, 22); p.r('#5f7a45', 34, 8, 7, 5); });
-const PROPS = { wreck, mast, pumps, ambulance, crates };
+const bus = sprite(46, 26, p => { p.r('#e3a72c', 1, 3, 40, 17); p.r('#e3a72c', 40, 10, 5, 10); p.r('#ffd34d', 1, 3, 40, 2); for (let i = 0; i < 5; i++) p.r('#a9cbe6', 4 + i * 7, 7, 5, 5); p.r('#1d1221', 1, 15, 42, 1); p.disk('#33272f', 10, 21, 4); p.disk('#33272f', 34, 21, 4); });
+const silo = sprite(30, 48, p => { p.r('#a3b3bd', 4, 10, 14, 36); p.r('#c9d5da', 5, 10, 3, 36); p.disk('#8b98a0', 11, 10, 7); for (let y = 16; y < 44; y += 7) p.r('#7f8f9c', 4, y, 14, 1); p.r('#a8452f', 18, 28, 11, 18); p.r('#f6ead0', 21, 36, 5, 10); });
+const boxcar = sprite(48, 26, p => { p.r('#9c4f33', 1, 2, 46, 17); p.r('#bd6c44', 1, 2, 46, 2); for (let x = 4; x < 46; x += 5) p.r('#7f3c26', x, 4, 1, 15); p.r('#59636b', 18, 4, 12, 14); p.r('#59636b', 1, 19, 46, 2); for (const x of [8, 15, 34, 41]) p.disk('#33272f', x, 22, 3); });
+const cruiser = sprite(42, 22, p => { p.r('#f7f1e1', 2, 9, 38, 7); p.r('#33415c', 2, 12, 38, 4); p.r('#33415c', 11, 3, 18, 7); p.r('#a9cbe6', 13, 4, 6, 5); p.r('#a9cbe6', 21, 4, 6, 5); p.r('#d23a3a', 17, 1, 3, 2); p.r('#5fd0ee', 21, 1, 3, 2); p.disk('#33272f', 10, 17, 4); p.disk('#33272f', 31, 17, 4); });
+const PROPS = { wreck, mast, pumps, ambulance, crates, bus, silo, boxcar, cruiser };
 $('waves').innerHTML = '<span id="cyc"></span>' + PHASES.map((P, i) => `<span id="w${i}" class="${P.calm ? 'calm' : ''}"><i></i><b>${P.name}</b></span>`).join('');
 $('tools').innerHTML = TOOLS.map(([k, n], i) => `<button class="tool" id="t-${k}" aria-pressed="false"><img alt="" src="${icons[k].toDataURL()}"><b>${n} <kbd>${i + 1}</kbd></b><small id="c-${k}"></small></button>`).join('');
 TOOLS.forEach(([k]) => $('t-' + k).onclick = () => pick(k));

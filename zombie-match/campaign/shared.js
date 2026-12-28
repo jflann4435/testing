@@ -73,8 +73,27 @@ Object.assign(ICON, {
   box: p => { p.r('#5f7a45', 1, 5, 14, 10); p.r('#86a562', 1, 5, 14, 1); p.r('#465c32', 1, 9, 14, 1); p.r('#465c32', 5, 2, 6, 1); p.r('#465c32', 5, 3, 1, 2); p.r('#465c32', 10, 3, 1, 2); for (const x of [4, 7, 10]) { p.r('#ffd34d', x, 11, 2, 3); p.r('#d9663f', x, 10, 2, 1); } }
 });
 ICON.mag = p => { p.r('#3c444b', 5, 1, 6, 13); p.r('#59636b', 5, 1, 1, 13); p.r('#ffd34d', 6, 1, 4, 2); for (let y = 5; y < 13; y += 2) p.r('#8b98a0', 6, y, 4, 1); p.r('#1d1221', 4, 14, 8, 1); };
+// Special cards, the photograph and the skills
+Object.assign(ICON, {
+  magnet: p => { p.r('#d23a3a', 2, 2, 4, 9); p.r('#d23a3a', 10, 2, 4, 9); p.r('#d23a3a', 3, 10, 10, 3); p.r('#d23a3a', 5, 13, 6, 1); p.r('#f7f1e1', 2, 1, 4, 3); p.r('#f7f1e1', 10, 1, 4, 3); p.r('#f06a52', 2, 5, 1, 6); p.r('#1d1221', 6, 4, 4, 6); },
+  ammocrate: p => { p.r('#7d4f28', 1, 4, 14, 11); p.r('#d29a5a', 1, 4, 14, 2); p.r('#b98148', 2, 7, 12, 7); p.r('#7d4f28', 2, 10, 12, 1); for (const x of [3, 6, 9, 12]) { p.r('#ffd34d', x, 1, 2, 4); p.r('#d9663f', x, 1, 2, 1); } },
+  rack: p => { for (const x of [1, 9]) { p.r('#d23a3a', x, 4, 6, 11); p.r('#f06a52', x, 4, 6, 1); p.r('#8f2430', x, 13, 6, 2); p.r('#ffd34d', x + 2, 2, 2, 2); p.r('#8f2430', x + 2, 7, 2, 4); } },
+  fire: p => { p.r('#5f7a45', 5, 6, 6, 9); p.r('#86a562', 5, 6, 1, 9); p.r('#5f7a45', 6, 4, 4, 2); p.r('#f6ead0', 7, 3, 2, 2); p.r('#ff5a36', 6, 0, 4, 3); p.r('#ffd34d', 7, 1, 2, 2); p.r('#ff5a36', 10, 1, 2, 1); p.r('#f6ead0', 6, 9, 4, 3); },
+  lantern: p => { p.r('#59636b', 6, 0, 4, 1); p.r('#59636b', 4, 1, 1, 3); p.r('#59636b', 11, 1, 1, 3); p.r('#59636b', 4, 3, 8, 2); p.r('#ffd34d', 4, 5, 8, 7); p.r('#fff7df', 6, 6, 4, 5); p.r('#59636b', 3, 12, 10, 3); },
+  welder: p => { p.r('#3f78b5', 1, 8, 7, 5); p.r('#6ba0d6', 1, 8, 7, 1); p.r('#3c444b', 2, 13, 3, 2); p.r('#8b98a0', 8, 9, 3, 2); p.r('#fff7df', 11, 8, 2, 4); p.r('#5fd0ee', 13, 7, 2, 6); p.r('#ffd34d', 12, 3); p.r('#ffd34d', 14, 5); p.r('#ffd34d', 10, 5); },
+  siren: p => { p.r('#d23a3a', 5, 4, 6, 7); p.r('#f06a52', 6, 4, 2, 7); p.r('#59636b', 3, 11, 10, 3); p.r('#ffd34d', 1, 4, 2, 1); p.r('#ffd34d', 0, 7, 3, 1); p.r('#ffd34d', 13, 4, 2, 1); p.r('#ffd34d', 13, 7, 3, 1); p.r('#ffd34d', 7, 1, 2, 2); },
+  frost: p => { p.r('#5fd0ee', 7, 1, 2, 14); p.r('#5fd0ee', 1, 7, 14, 2); for (let i = 3; i < 13; i++) { p.r('#d9f7ff', i, i); p.r('#d9f7ff', 15 - i, i); } p.disk('#fff', 8, 8, 2); },
+  clover: p => { for (const [x, y] of [[5, 5], [11, 5], [5, 10], [11, 10]]) p.disk('#5fae4a', x, y, 3); p.r('#a7e08a', 4, 4, 2, 1); p.r('#a7e08a', 10, 4, 2, 1); p.r('#3f7d3c', 7, 7, 2, 7); p.r('#3f7d3c', 9, 13, 2, 1); },
+  photo: p => { p.r('#f7f1e1', 1, 2, 14, 12); p.r('#7f9fb0', 3, 4, 10, 7); p.r('#5a7a45', 3, 9, 10, 2); p.r('#f0bd90', 5, 5, 2, 2); p.r('#d9663f', 5, 7, 2, 3); p.r('#f0bd90', 9, 5, 2, 2); p.r('#3f78b5', 9, 7, 2, 3); },
+  eye: p => { p.r('#f7f1e1', 3, 5, 10, 6); p.r('#f7f1e1', 1, 7, 14, 2); p.disk('#2f8f8b', 8, 8, 3); p.r('#1d1221', 7, 7, 2, 2); },
+  scout: p => { p.disk('#59636b', 4.5, 10, 4); p.disk('#59636b', 11.5, 10, 4); p.disk('#a9cbe6', 4.5, 10.5, 2.4); p.disk('#a9cbe6', 11.5, 10.5, 2.4); p.r('#3c444b', 3, 2, 4, 5); p.r('#3c444b', 9, 2, 4, 5); p.r('#8b98a0', 6, 6, 4, 3); },
+  wheat: p => { p.r('#b98148', 7, 5, 2, 10); for (let i = 0; i < 4; i++) { p.r('#ffd34d', 4, 1 + i * 3, 3, 2); p.r('#ffd34d', 9, 1 + i * 3, 3, 2); } p.r('#ffe88a', 7, 0, 2, 4); },
+  book: p => { p.r('#2f8f8b', 1, 3, 14, 11); p.r('#f7f1e1', 2, 2, 6, 10); p.r('#e9e0c8', 8, 2, 6, 10); p.r('#8b8578', 3, 4, 4, 1); p.r('#8b8578', 3, 6, 4, 1); p.r('#8b8578', 9, 4, 4, 1); p.r('#8b8578', 9, 6, 4, 1); },
+  star: p => { p.disk('#e3b23c', 8, 8, 5); p.r('#ffd34d', 7, 1, 2, 14); p.r('#ffd34d', 1, 6, 14, 2); p.r('#ffd34d', 3, 12, 2, 2); p.r('#ffd34d', 11, 12, 2, 2); p.disk('#a86f10', 8, 8, 2); },
+  bridge: p => { p.r('#8b98a0', 0, 9, 16, 3); p.r('#d9663f', 3, 2, 2, 13); p.r('#d9663f', 11, 2, 2, 13); for (let i = 0; i < 3; i++) { p.r('#d8d2c0', 5 + i, 4 + i * 2); p.r('#d8d2c0', 10 - i, 4 + i * 2); } }
+});
 const icons = {}; for (const k in ICON) icons[k] = sprite(16, 16, ICON[k]);
-const FACE = { scrap: ['#e6b27a', '#a35a2e'], health: ['#f3b3a6', '#a8343a'], ammo: ['#ffe08a', '#a87a1c'], people: ['#a9cbe6', '#335f8c'], turret: ['#d6c2ec', '#6a4f92'], fuel: ['#f6b48a', '#b5402a'], fix: ['#a9cbe6', '#335f8c'] };
+const FACE = { scrap: ['#e6b27a', '#a35a2e'], health: ['#f3b3a6', '#a8343a'], ammo: ['#ffe08a', '#a87a1c'], people: ['#a9cbe6', '#335f8c'], turret: ['#d6c2ec', '#6a4f92'], fuel: ['#f6b48a', '#b5402a'], fix: ['#a9cbe6', '#335f8c'], power: ['#bfead9', '#7a2f6a'], photo: ['#c9a878', '#5a3d24'] };
 const cardFace = (k, kind) => {
   const c = sprite(24, 24, p => { const [a, b] = FACE[kind]; p.r('#1d1221', 1, 0, 22, 24); p.r('#1d1221', 0, 1, 24, 22); p.r(b, 1, 1, 22, 22); p.r(a, 2, 2, 20, 19); p.r('#ffffff55', 2, 2, 20, 1); }, null);
   c.getContext('2d').drawImage(icons[k], 4, 4); return c.toDataURL();
@@ -98,6 +117,8 @@ function paintSick(b, c) { if (c.sick && !b.classList.contains('sick')) { b.clas
 const TWISTS = {
   infect: { name: 'Infected cards', how: 'Green cards are infected, and every few seconds the infection spreads to a neighbour. A pair with an infected card in it pays nothing, so clear them early.' },
   roll: { name: 'Sliding load', how: 'Every few seconds the whole load slides one place towards the tailgate, and the cards at the back come round to the front.' },
+  fog: { name: 'Fog', how: 'A bank of fog drifts across the cards. You cannot turn a card over while the fog is on it, so remember what is underneath.' },
+  swap: { name: 'Restless cards', how: 'Each time you make a match, two face-down cards trade places. Watch where they go.' },
   triples: { name: 'Three of a kind', how: 'Every card has two twins. Turn over all three in a row to match them. They pay more and hit the boss harder.' }
 };
 
@@ -177,8 +198,57 @@ function cardButton(i, flip) {
 }
 // Survivors have names, so losing one costs you somebody. C is the campaign, in campaign.js
 let C = null;
-const NAMES = ['Mara', 'Otis', 'June', 'Dell', 'Priya', 'Sol', 'Ines', 'Wade', 'Kit', 'Rosa', 'Hank', 'Noor', 'Bea', 'Cal', 'Lena', 'Abe', 'Tess', 'Omar', 'Fern', 'Gus', 'Ivy', 'Rafe', 'Nell', 'Tao', 'Edie', 'Joss', 'Vera', 'Milo', 'Zadie', 'Hal', 'Uma', 'Reed', 'Pearl', 'Ezra', 'Dot', 'Luis', 'Asha', 'Burt', 'Cleo', 'Finn', 'Greta', 'Hugo', 'Isla', 'Jude', 'Kemi', 'Lars', 'Mina', 'Ned'];
+const NAMES = ['Mara', 'Otis', 'June', 'Dell', 'Priya', 'Sol', 'Ines', 'Wade', 'Kit', 'Rosa', 'Hank', 'Noor', 'Bea', 'Cal', 'Lena', 'Abe', 'Tess', 'Omar', 'Fern', 'Gus', 'Ivy', 'Rafe', 'Nell', 'Tao', 'Edie', 'Joss', 'Vera', 'Milo', 'Zadie', 'Hal', 'Uma', 'Reed', 'Pearl', 'Ezra', 'Dot', 'Luis', 'Asha', 'Burt', 'Cleo', 'Finn', 'Greta', 'Hugo', 'Isla', 'Jude', 'Kemi', 'Lars', 'Mina', 'Ned', 'Ola', 'Pia', 'Quin', 'Remy', 'Saul', 'Thea', 'Ugo', 'Viv', 'Walt', 'Yara', 'Zeke', 'Alma', 'Bram', 'Cora', 'Davi', 'Esme', 'Flo', 'Gil', 'Hana', 'Igor', 'Jo', 'Kai', 'Lou', 'Moss', 'Nina', 'Olly', 'Penn', 'Ruth', 'Sid', 'Tova', 'Una', 'Van', 'Wren', 'Yusuf', 'Ada', 'Boyd', 'Cyn', 'Dov', 'Ebba', 'Faye'];
 function newPerson(o = Math.random() * SHIRTS.length | 0) {
   const left = NAMES.filter(n => !C.names.includes(n)), n = left.length ? left[Math.random() * left.length | 0] : 'Stranger ' + (C.names.length + 1);
-  C.names.push(n); return { n, o };
+  C.names.push(n); return { n, o, k: SKILL_KEYS[Math.random() * SKILL_KEYS.length | 0] };
+}
+// ---------- Skills: everyone is good at one thing, on the truck and in the yard you are defending ----------
+// ride = what they do with you, each up to max people. send = what they send from a foothold to every later yard. guard = how much they count when it is attacked
+const SKILLS = {
+  mechanic: { name: 'Mechanic', icon: 'gear', max: 2, ride: 'repairs mend 30% more', send: { scrap: 2 }, guard: 1 },
+  gunner: { name: 'Gunner', icon: 'gun', max: 3, ride: 'your crew shoots 15% faster', send: { ammo: 1 }, guard: 2 },
+  medic: { name: 'Medic', icon: 'medkit', max: 2, ride: 'health cards mend 30% more, and one person per drive is saved', send: { scrap: 1 }, guard: 1, safe: 1 },
+  driver: { name: 'Driver', icon: 'tyre', max: 2, ride: 'you start 10 m further ahead, and steering uses no fuel', send: { fuel: 2 }, guard: 1 },
+  scout: { name: 'Scout', icon: 'scout', max: 2, ride: 'scouting costs 3 less fuel', send: { fuel: 1 }, guard: 1 },
+  spotter: { name: 'Spotter', icon: 'eye', max: 2, ride: 'shows you one pair as each board is dealt', send: { scrap: 1 }, guard: 1 }
+};
+const SKILL_KEYS = Object.keys(SKILLS), countSkills = crew => Object.fromEntries(SKILL_KEYS.map(k => [k, Math.min(SKILLS[k].max, crew.filter(p => p.k === k).length)]));
+// ---------- Special cards: you pick these up and choose which to pack. for = the plain card each one takes the place of ----------
+const SPECIAL = {
+  magnet: { name: 'Magnet', for: 'scrap', yard: n => `+${n(18)} scrap`, road: n => `+${n(10)} scrap` },
+  ammocrate: { name: 'Ammo crate', for: 'ammo', yard: n => `+${n(7)} ammo`, road: n => `+${n(5)} ammo` },
+  rack: { name: 'Fuel rack', for: 'fuel', yard: n => `+${n(10)} fuel`, road: n => `+${n(34)} fuel` },
+  fire: { name: 'Fire bottle', for: 'ammo', yard: n => `burns the busiest side for ${n(3)}`, road: n => `burns every zombie in sight for ${n(3)}` },
+  lantern: { name: 'Lantern', for: 'scrap', yard: n => `shows ${n(2)} pairs for a moment`, road: n => `shows ${n(2)} pairs for a moment` },
+  welder: { name: 'Welder', for: 'health', yard: n => `worst fence section +${n(90)}`, road: n => `worst side +${n(40)}` },
+  siren: { name: 'Siren', for: 'fuel', yard: n => `drives the zombies back ${n(30)}%`, road: n => `drives the horde back ${n(12)} m` },
+  frost: { name: 'Cold snap', for: 'health', yard: n => `freezes the zombies for ${n(4)} seconds`, road: n => `freezes the horde for ${n(4)} seconds` },
+  clover: { name: 'Lucky clover', for: 'scrap', yard: n => `your streak jumps by ${n(2)}`, road: n => `your streak jumps by ${n(2)}` }
+};
+const power = lv => n => Math.round(n * (lv > 1 ? 1.5 : 1)); // a second copy makes a card half as strong again
+// Put the packed cards into a list of plain ones. kindOf names a card's kind; the last card of a kind is never replaced
+function slipIn(ks, pack, kindOf, swap = {}) {
+  const put = new Set();
+  for (const id of pack || []) {
+    const want = swap[SPECIAL[id].for] || SPECIAL[id].for, count = k => ks.filter((x, i) => !put.has(i) && kindOf(x) === k).length, at = f => ks.findLastIndex((x, i) => !put.has(i) && f(kindOf(x)) && count(kindOf(x)) > 1);
+    let i = at(k => k === want); if (i < 0) i = at(() => true); if (i >= 0) { ks[i] = id; put.add(i); }
+  }
+  return ks;
+}
+// Show some pairs for a moment: spotters and lanterns
+function peek(cards, pairs, secs) {
+  const ks = shuffle([...new Set(cards.filter(c => !c.gone && !c.up && !c.fog).map(c => c.k))]).slice(0, pairs); for (const c of cards) if (ks.includes(c.k) && !c.gone) c.peek = secs;
+}
+const unpeek = (cards, dt) => { let end = false; for (const c of cards) if (c.peek > 0 && (c.peek -= dt) <= 0) { c.peek = 0; end = true; } return end; };
+// Fog covers a third of the columns and drifts along by one
+function fogUp(cards, cols, at) { const w = Math.max(1, Math.round(cols / 3)); cards.forEach((c, i) => c.fog = (i % cols - at % cols + cols) % cols < w); }
+// Two face-down cards slide into each other's places, in plain sight
+function trade(cards, els, n = 1) {
+  const free = shuffle(cards.map((c, i) => c.up || c.gone || c.peek ? -1 : i).filter(i => i >= 0)); let done = 0;
+  for (; n > 0 && free.length > 1; n--) {
+    const a = free.pop(), b = free.pop(); [cards[a].k, cards[b].k] = [cards[b].k, cards[a].k]; done++;
+    for (const [i, j] of [[a, b], [b, a]]) { const p = els[i], q = els[j]; if (!p || !q) continue; p.style.zIndex = 2; p.animate([{ transform: `translate(${q.offsetLeft - p.offsetLeft}px,${q.offsetTop - p.offsetTop}px)`, filter: 'brightness(1.7)' }, { transform: 'none', filter: 'brightness(1.3)' }], { duration: 700, easing: 'ease-in-out' }).onfinish = () => p.style.zIndex = ''; }
+  }
+  return done;
 }

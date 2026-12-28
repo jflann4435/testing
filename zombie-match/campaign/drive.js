@@ -50,11 +50,12 @@ const ROADS = {
   farm: { name: 'Farm track', risk: 'Bumps swap your cards', gain: 'Few zombies', len: 1.15, road: 2, run: 8, bump: 5, w: { walker: 3, crate: 1.2, can: 1, wreck: 2, survivor: 1 } },
   home: { name: 'Home stretch', len: 1, road: 1.35, run: 3, w: { walker: 6, wreck: 2.6, tank: 1.6, bloater: 1.4, survivor: .7 } }
 };
-const ROUTES = [[['highway', 'town'], ['tunnel', 'farm']], [['farm', 'town'], ['tunnel', 'highway']]]; // the forks on each campaign drive
+const ROUTES = [[['highway', 'town'], ['tunnel', 'farm']], [['farm', 'town'], ['tunnel', 'highway']], [['tunnel', 'town'], ['farm', 'highway']], [['highway', 'farm'], ['town', 'tunnel']]]; // the forks on each campaign drive
 const THINGS = {
   walker: { zed: 1, hp: 1 }, bloater: { zed: 1, hp: 1, bad: 1 }, tank: { zed: 1, hp: 6, bad: 1 },
   wreck: { bad: 1 }, divider: { bad: 1 }, can: { get: 1 }, crate: { get: 1 }, survivor: { get: 1 }
 };
+const PLAIN = Object.keys(ITEMS); for (const k in SPECIAL) ITEMS[k] = ['power', 1];
 const faces = {}; for (const k in ITEMS) faces[k] = cardFace(k, ITEMS[k][0]);
 const ART = {
   walker: zombies,
@@ -69,27 +70,28 @@ const divider = sprite(30, 26, p => { for (let i = 0; i < 3; i++) { p.r('#d8d2c0
 // ---------- State: plain data only. Sides are front, tailgate, left, right ----------
 let G, done, failed;
 const fresh = c => ({
-  twist: c.twist, rollIn: TUNE.roll,
+  twist: c.twist, rollIn: TUNE.roll, pack: c.pack, skill: c.skill, saves: c.skill.medic, chill: 0, fogAt: 0, fogIn: 4, label: c.label, ease: c.ease || 0,
   v: 1, t: 0, n: c.drive, lvl: c.lvl, name: c.name, forks: c.forks, len: c.len || 1, people: c.people || 1, run: c.run || 1, sickIn: TUNE.spread, scrap: c.scrap, gone: [], leg: 0, route: ['open', null, null, 'home'], at: 0, went: 0,       // at = metres into this stretch
-  lane: 1, x: 1, cool: 0, speed: TUNE.speed, boost: 0, fuel: c.fuel, ammo: c.ammo, side: [...c.side], lead: Math.min(TUNE.leadMax, TUNE.leadStart + (c.perk.lead || 0)),
+  lane: 1, x: 1, cool: 0, speed: TUNE.speed, boost: 0, fuel: c.fuel, ammo: c.ammo, side: [...c.side], lead: Math.min(TUNE.leadMax, TUNE.leadStart + (c.perk.lead || 0) + 10 * c.skill.driver),
   crew: c.crew.map(p => ({ ...p })), crewCd: 1, z: [], roadIn: 1.5, runIn: 6, snatchIn: 14, bumpIn: 5, bite: 0, beat: 0, dry: false,
   cards: [], up: [], hold: 0, streak: 0, fork: null,
   stat: { pairs: 0, tries: 0, boards: 0, best: 0, crashes: 0, shifted: 0, rammed: 0, shot: 0, thrown: 0, dry: 0, caught: 0, found: 0, saved: 0, lost: 0 }
 });
 const forkAt = i => ROUTES[G.forks ?? G.n][i];
-const D = () => DRIVES[Math.min(G.lvl, DRIVES.length) - 1];
+const D = () => { const d = DRIVES[Math.min(G.lvl, DRIVES.length) - 1], e = G.ease; return e ? { ...d, horde: d.horde - e * .3, hurt: d.hurt * (1 - e), gap: d.gap / (1 - e) } : d; }; // ease grows with each failed try
 const road = () => ROADS[G.route[G.leg]], legLen = i => TUNE.legs[i] * (G.len || 1) * (ROADS[G.route[i]]?.len || 1), left = () => legLen(G.leg) - G.at;
 
 // ---------- Cards ----------
 function deal() {
-  const n = TUNE.boards[Math.min(G.leg + D().cards, 3)], pool = {}; for (const k of shuffle(Object.keys(ITEMS))) (pool[ITEMS[k][0]] ||= []).push(k);
-  G.cards = shuffle(MIX.slice(0, n).map(kind => pool[kind].pop()).flatMap(k => [k, k])).map(k => ({ k, up: false, gone: false }));
-  G.up = []; G.hold = 0; if (G.twist === 'infect') { G.cards[Math.random() * G.cards.length | 0].sick = true; G.sickIn = TUNE.spread; } buildCards();
+  const n = TUNE.boards[Math.min(G.leg + D().cards, 3)], pool = {}; for (const k of shuffle(PLAIN)) (pool[ITEMS[k][0]] ||= []).push(k);
+  G.cards = shuffle(slipIn(MIX.slice(0, n).map(kind => pool[kind].pop()), Object.keys(G.pack), k => ITEMS[k][0], { scrap: 'fix', health: 'fix' }).flatMap(k => [k, k])).map(k => ({ k, up: false, gone: false }));
+  G.up = []; G.hold = 0; if (G.twist === 'infect') { G.cards[Math.random() * G.cards.length | 0].sick = true; G.sickIn = TUNE.spread; } if (G.skill.spotter) peek(G.cards, G.skill.spotter, 1.6); if (G.twist === 'fog') fogUp(G.cards, fogCols(), G.fogAt); buildCards();
 }
+const fogCols = () => land ? G.cards.length / 2 : 3;
 function flip(i) {
   if (mode !== 'play') return;
   if (G.hold > 0) hideMiss();
-  const c = G.cards[i]; if (!c || c.up || c.gone) return;
+  const c = G.cards[i]; if (!c || c.up || c.gone) return; if (c.fog) { sfx.no(); return say('The fog is on that one'); }
   c.up = true; G.up.push(i); sfx.flip();
   if (G.up.length === 2) {
     const [a, b] = G.up; G.stat.tries++;
@@ -105,14 +107,27 @@ function matched(a, b) {
   const st = Math.min(G.streak - 1, TUNE.streakMax), n = Math.round(base * (1 + TUNE.streakBonus * st));
   let text;
   if (sick) { text = 'Infection cleared'; G.stat.sick = (G.stat.sick || 0) + 1; }
+  else if (kind === 'power') text = unleash(G.cards[a].k);
   else if (kind === 'fuel') { fuel(n); text = `+${n} fuel`; }
   else if (kind === 'ammo') { G.ammo += n; text = `+${n} ammo`; }
   else if (Math.min(...G.side) >= TUNE.side) { G.scrap += spareScrap; text = `Truck is whole: +${spareScrap} scrap`; }
-  else { const s = G.side.indexOf(Math.min(...G.side)); mend(s, n); for (let i = 0; i < 4; i++) if (i !== s) mend(i, n / 3); text = `Truck +${n}`; }
+  else { const s = G.side.indexOf(Math.min(...G.side)); const m = Math.round(n * (1 + .3 * G.skill.mechanic)); mend(s, m); for (let i = 0; i < 4; i++) if (i !== s) mend(i, m / 3); text = `Truck +${m}`; }
   G.boost = Math.max(G.boost, TUNE.boostSecs + TUNE.boostStreak * st);
   for (const j of [a, b]) G.cards[j].gone = true;
   floatAt($('bed'), text + (G.streak > 1 ? `, ${G.streak} in a row` : '')); sfx.match(Math.min(G.streak, 6)); sfx.rev(); G.up = [];
   if (G.cards.every(c => c.gone)) { G.stat.boards++; fuel(TUNE.clearFuel); say(`Bed cleared: +${TUNE.clearFuel} fuel`); sfx.clear(); deal(); }
+  else if (G.twist === 'swap' && trade(G.cards, els)) sfx.bump();
+}
+// What a special card does on the road
+function unleash(id) {
+  const n = power(G.pack[id]);
+  if (id === 'magnet') G.scrap += n(10); else if (id === 'ammocrate') G.ammo += n(5); else if (id === 'rack') fuel(n(34));
+  else if (id === 'fire') { sfx.boom(); for (const z of [...G.z]) if (z.hp && G.z.includes(z) && z.m < TUNE.see) { const [x, y] = mid(z); burst(x, y, ['#ffd34d', '#ff5a36', '#fff3a8'], 10, 1.2); hit(z, n(3)); } }
+  else if (id === 'lantern') peek(G.cards, n(2), 1.8);
+  else if (id === 'welder') { mend(G.side.indexOf(Math.min(...G.side)), n(40)); sfx.fix(); }
+  else if (id === 'siren') { sfx.horn(); G.lead = Math.min(TUNE.leadMax, G.lead + n(12)); }
+  else if (id === 'frost') G.chill = n(4); else if (id === 'clover') G.streak += n(2);
+  return SPECIAL[id].name;
 }
 const fuel = n => { G.fuel = Math.min(TUNE.fuelMax, G.fuel + n); };
 const mend = (s, n) => { G.side[s] = Math.min(TUNE.side, G.side[s] + n); flash[s] = .35; };
@@ -137,7 +152,7 @@ function jolt(n) {
 // ---------- Driving ----------
 function steer(d) {
   if (mode !== 'play' || G.cool > 0) return; const to = G.lane + d; if (to < 0 || to > 2) return sfx.no();
-  G.lane = to; G.cool = .3; G.fuel = Math.max(0, G.fuel - TUNE.swerveFuel); sfx.swerve();
+  G.lane = to; G.cool = .3; if (!G.skill.driver) G.fuel = Math.max(0, G.fuel - TUNE.swerveFuel); sfx.swerve();
   // Swerving into zombies on that side crushes them
   const s = d < 0 ? 2 : 3; for (const z of [...G.z]) if (z.on === s || z.k === 'runner' && z.goal === s && z.m > -TL / M - 2) { G.stat.thrown++; die(z); }
 }
@@ -149,7 +164,7 @@ function crash(o, s) {
 }
 // Survivors: one at a time can be grabbed, and only your own shot or swerve frees them
 const held = () => G.z.find(z => z.grab > 0), aboard = () => { const h = held(); return h ? G.crew.filter(p => p.n !== h.who) : G.crew; }, free = () => aboard().length;
-function lose(x, y, who, how) { G.crew = G.crew.filter(p => p.n !== who); G.gone.push(who); G.stat.lost++; const t = `${who} ${how}`; sfx.lost(); floatXY(x * S, y * S, t); const e = $('rCrew'); e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); }
+function lose(x, y, who, how) { if (G.saves > 0) { G.saves--; G.stat.saved++; sfx.get(); return floatXY(x * S, y * S, `Your medic saves ${who}`); } G.crew = G.crew.filter(p => p.n !== who); G.gone.push(who); G.stat.lost++; const t = `${who} ${how}`; sfx.lost(); floatXY(x * S, y * S, t); const e = $('rCrew'); e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); }
 function touch(o, s) {
   const T = THINGS[o.k]; o.done = 1;
   if (T.get) { G.z.splice(G.z.indexOf(o), 1); sfx.get(); const [x, y] = spot(o); let t = '';
@@ -199,13 +214,15 @@ function nextLeg() {
 function update(dt) {
   G.t += dt; const R = road(), hard = D().gap;
   if (G.hold > 0 && (G.hold -= dt) <= 0) hideMiss();
+  if (unpeek(G.cards, dt)) paintCards(); G.chill = Math.max(0, G.chill - dt);
+  if (G.twist === 'fog' && (G.fogIn -= dt) <= 0) { G.fogIn = 4; fogUp(G.cards, fogCols(), ++G.fogAt); paintCards(); }
   // Engine, fuel and the horde
   G.cool -= dt; G.boost = Math.max(0, G.boost - dt); G.fuel = Math.max(0, G.fuel - TUNE.drain * D().drain * dt);
   if (!G.fuel) { G.stat.dry += dt; if (!G.dry) { G.dry = true; sfx.no(); say('Out of fuel. Match any pair to lurch on.'); } } else if (G.fuel > 5) G.dry = false;
   const want = TUNE.speed * (G.fuel ? 1 : TUNE.crawl) * (G.boost ? 1 + TUNE.boost + (G.fuel ? 0 : .6) : 1);
   G.speed += Math.max(-dt * 9, Math.min(dt * 8, want - G.speed)); const go = G.speed * dt; G.at += go;
   G.x += Math.max(-dt * 3.4, Math.min(dt * 3.4, G.lane - G.x));
-  G.lead = Math.min(TUNE.leadMax, G.lead + go - TUNE.speed * (TUNE.horde[G.leg] + D().horde + TUNE.press * (G.lead / TUNE.leadMax - .5)) * dt);
+  G.lead = Math.min(TUNE.leadMax, G.lead + go - (G.chill ? 0 : 1) * TUNE.speed * (TUNE.horde[G.leg] + D().horde + TUNE.press * (G.lead / TUNE.leadMax - .5)) * dt);
   if (G.lead <= 0) { G.lead = 0; G.stat.caught += dt; if ((G.bite += dt) > .6) { G.bite = 0; sfx.bang(); dent(1, TUNE.hordeBite * .6); if (mode !== 'play') return; } }
   const beat = G.lead < 12 ? .4 : G.lead < 28 ? .7 : 1.2; if ((G.beat -= dt) <= 0) { G.beat = beat; G.bn = !G.bn; sfx.drum(G.bn); }
   // What the road brings
@@ -220,7 +237,7 @@ function update(dt) {
   if (R.bump && (G.bumpIn -= dt) <= 0) { G.bumpIn = R.bump * rnd(.8, 1.2); sfx.bump(); jolt(1); say('Pothole! Two cards slid'); }
   const rear = -TL / M;
   for (const z of [...G.z]) {
-    if (!G.z.includes(z)) continue; if (z.f > 0) z.f -= dt;
+    if (!G.z.includes(z)) continue; if (z.f > 0) z.f -= dt; if (G.chill && (z.on || z.k === 'runner')) continue;
     if (z.on) { if ((z.b += dt) > TUNE.biteEvery) { z.b = 0; sfx.bang(); dent(z.on, TUNE.bite); if (mode !== 'play') return; }
       if (z.grab > 0) { if ((z.tick -= dt) <= 0) { z.tick = .8; sfx.help(); } if ((z.grab -= dt) <= 0) { const [x, y] = spot(z); G.z.splice(G.z.indexOf(z), 1); lose(x, y, z.who, 'was taken'); } }
       continue; }
@@ -236,7 +253,7 @@ function update(dt) {
     if (z.k === 'walker' && !z.tried && z.m < rear * .4 && near < 1.3) { z.tried = 1; if (Math.random() < TUNE.grab) { z.on = z.c < G.x ? 2 : 3; z.r = Math.random(); z.b = 0; continue; } }
     if (z.m < rear - 30) G.z.splice(G.z.indexOf(z), 1);
   }
-  if (free() > 0 && (G.crewCd -= dt) <= 0) { const z = target(1); if (z) { G.crewCd = TUNE.crewEvery / Math.min(free(), TUNE.crewMax); sfx.arrow(); hit(z, 1); } else G.crewCd = .3; }
+  if (free() > 0 && (G.crewCd -= dt) <= 0) { const z = target(1); if (z) { G.crewCd = TUNE.crewEvery / Math.min(free(), TUNE.crewMax) / (1 + .15 * G.skill.gunner); sfx.arrow(); hit(z, 1); } else G.crewCd = .3; }
   if (left() <= 0) G.leg === 3 ? arrive() : nextLeg();
 }
 
@@ -369,7 +386,7 @@ function buildCards() {
 }
 function paintCards() {
   G.cards.forEach((c, i) => {
-    const b = els[i]; if (!b) return; const show = c.up || c.gone;
+    const b = els[i]; if (!b) return; const show = c.up || c.gone || c.peek > 0; b.classList.toggle('peek', c.peek > 0 && !c.up); b.classList.toggle('fog', !!c.fog && !show);
     if (show) b.querySelector('img+img').src = faces[c.k]; paintSick(b, c);
     b.classList.toggle('up', show); b.classList.toggle('gone', c.gone); b.disabled = c.gone;
     b.setAttribute('aria-label', show ? c.k : `Card ${i + 1}, face down`);
@@ -407,7 +424,7 @@ function over(s) {
   mode = 'over'; sfx.end(); const tot = [0, 1, 2, 3].reduce((a, i) => a + legLen(i), 0);
   failed({ why: ['The front', 'The tailgate', 'The left side', 'The right side'][s], far: Math.round((G.went + G.at) / tot * 100), t: G.t, stat: G.stat });
 }
-function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; fx = []; dust = 0; flash.fill(0); shake.fill(0); layout(); deal(); put('rl', `Drive ${c.drive + 1}/2`); mode = 'play'; banner(c.name, { roll: 'Sliding load: watch the cards move', infect: 'Clear green cards before they spread' }[c.twist] || 'Get everyone there'); }
-function restore(g, ok, bad) { G = g; done = ok; failed = bad; layout(); put('rl', `Drive ${G.n + 1}/2`); }
+function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; fx = []; dust = 0; flash.fill(0); shake.fill(0); layout(); deal(); put('rl', c.label); mode = 'play'; banner(c.name, { fog: 'Fog: you cannot turn a card under it', swap: 'Two cards trade places after every match', roll: 'Sliding load: watch the cards move', infect: 'Clear green cards before they spread' }[c.twist] || 'Get everyone there'); }
+function restore(g, ok, bad) { G = g; done = ok; failed = bad; layout(); put('rl', G.label); }
 return { DRIVES, start, restore, update, draw, hud, layout, key, get G() { return G; }, bot: { flip, shoot, steer, target, held, left, TUNE, THINGS, ITEMS } };
 })();
