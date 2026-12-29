@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Zombie Match: The Valley Road</title>
-<meta name="claude:search" content="An hour-long region of a pixel-art zombie game built on memory matching. Nine yards and eight drives on a branching valley map. Every survivor has a skill, footholds you leave behind can be attacked, you win and pack special cards, boards change with fog, infection, sliding and swapping cards, and photographs recover lost memories. Also: concentration game, pairs game, tower defense, driving and deck building prototype.">
+<title>Zombie Match: The Campaign</title>
+<meta name="claude:search" content="A pixel-art zombie campaign built on memory matching. Drive one of five branching roads, match cards to hold the fence and feed the truck, make choices at each stop, and leave people behind who become the next person you play as. Finishing all five roads founds a country shaped by your choices. Also: concentration game, pairs game, tower defense, choose your own adventure, branching story, driving game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="story.css">
 </head>
 <body data-scene="none">
 <header>
@@ -33,10 +34,18 @@
 </main>
 <footer id="tools" class="yard" aria-label="Build"></footer>
 <footer id="wheel" class="drive"><button id="bl"></button><button id="bs">Shoot <small>Space</small></button><button id="br"></button></footer>
+<script src="people.js"></script>
 <script src="shared.js"></script>
+<script src="zombies.js"></script>
 <script src="yard.js"></script>
 <script src="drive.js"></script>
-<script src="encounters.js"></script>
-<script src="campaign.js"></script>
+<script src="story.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="map.js"></script>
+<script src="roadmap.js"></script>
+<script src="fight.js"></script>
+<script src="app.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

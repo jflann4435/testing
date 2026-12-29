@@ -57,13 +57,7 @@ const THINGS = {
 };
 const PLAIN = Object.keys(ITEMS); for (const k in SPECIAL) ITEMS[k] = ['power', 1];
 const faces = {}; for (const k in ITEMS) faces[k] = cardFace(k, ITEMS[k][0]);
-const ART = {
-  walker: zombies,
-  runner: [ghoul(18, 22, { head: 6, body: 5, torso: 7, leg: 6, arm: 2, sk: '#d8c66a', dk: '#a08a3c', shirt: '#d23a3a', legs: '#2f3f5c', hair: '#d23a3a' })],
-  snatcher: [ghoul(26, 28, { head: 8, body: 8, torso: 11, leg: 6, arm: 5, sk: '#7fe0e6', dk: '#3a98a8', shirt: '#f6ead0', legs: '#c4b79c', hair: '#f6ead0', horn: 1 })],
-  bloater: [ghoul(24, 25, { head: 7, body: 12, torso: 11, leg: 3, sk: '#d99a7a', dk: '#a8634c', shirt: '#e07a2c', legs: '#5a3a28', belly: '#e07a2c', glow: '#ffd34d' })],
-  tank: [ghoul(30, 34, { head: 9, body: 16, torso: 15, leg: 6, arm: 5, sk: '#9a7bc0', dk: '#6a4f92', shirt: '#4a3a6b', legs: '#33293f', plate: 1 })]
-};
+const ART = CAST;
 const WHITE = {}; for (const k in ART) WHITE[k] = white(ART[k][0][0][0]);
 const divider = sprite(30, 26, p => { for (let i = 0; i < 3; i++) { p.r('#d8d2c0', 2 + i * 9, 2, 8, 22); p.r('#a39c8c', 2 + i * 9, 20, 8, 4); for (let y = 2; y < 20; y += 8) p.r('#ff5a36', 2 + i * 9, y, 8, 4); } });
 
@@ -71,13 +65,13 @@ const divider = sprite(30, 26, p => { for (let i = 0; i < 3; i++) { p.r('#d8d2c0
 let G, done, failed;
 const fresh = c => ({
   twist: c.twist, rollIn: TUNE.roll, pack: c.pack, skill: c.skill, saves: c.skill.medic, chill: 0, fogAt: 0, fogIn: 4, label: c.label, ease: c.ease || 0,
-  v: 1, t: 0, n: c.drive, lvl: c.lvl, name: c.name, forks: c.forks, len: c.len || 1, people: c.people || 1, run: c.run || 1, sickIn: TUNE.spread, scrap: c.scrap, gone: [], leg: 0, route: ['open', null, null, 'home'], at: 0, went: 0,       // at = metres into this stretch
+  v: 1, t: 0, look: c.look, n: c.drive, lvl: c.lvl, name: c.name, forks: c.forks, len: c.len || 1, people: c.people || 1, run: c.run || 1, sickIn: TUNE.spread, scrap: c.scrap, gone: [], leg: 0, route: ['open', null, null, 'home'], at: 0, went: 0,       // at = metres into this stretch
   lane: 1, x: 1, cool: 0, speed: TUNE.speed, boost: 0, fuel: c.fuel, ammo: c.ammo, side: [...c.side], lead: Math.min(TUNE.leadMax, TUNE.leadStart + (c.perk.lead || 0) + 10 * c.skill.driver),
   crew: c.crew.map(p => ({ ...p })), crewCd: 1, z: [], roadIn: 1.5, runIn: 6, snatchIn: 14, bumpIn: 5, bite: 0, beat: 0, dry: false,
   cards: [], up: [], hold: 0, streak: 0, fork: null,
   stat: { pairs: 0, tries: 0, boards: 0, best: 0, crashes: 0, shifted: 0, rammed: 0, shot: 0, thrown: 0, dry: 0, caught: 0, found: 0, saved: 0, lost: 0 }
 });
-const forkAt = i => ROUTES[G.forks ?? G.n][i];
+const forkAt = i => (Array.isArray(G.forks) ? G.forks : ROUTES[G.forks ?? G.n])[i]; // a road can bring its own forks
 const D = () => { const d = DRIVES[Math.min(G.lvl, DRIVES.length) - 1], e = G.ease; return e ? { ...d, horde: d.horde - e * .3, hurt: d.hurt * (1 - e), gap: d.gap / (1 - e) } : d; }; // ease grows with each failed try
 const road = () => ROADS[G.route[G.leg]], legLen = i => TUNE.legs[i] * (G.len || 1) * (ROADS[G.route[i]]?.len || 1), left = () => legLen(G.leg) - G.at;
 
@@ -280,16 +274,23 @@ const spot = z => {
   if (z.on || z.k === 'runner') { const s = z.on || z.goal, out = TW / 2 + (land && s === 2 ? -4 : land ? 12 : 5) + (z.on ? 0 : 7); return s === 1 ? pt(z.m * M - 7, (z.r - .5) * TW * .7 + (land ? 9 : 0)) : pt(z.m * M, s === 2 ? -out : out); }
   return pt(z.m * M, (z.c - G.x) * LANE);
 };
-const HT = { snatcher: 28, walker: 23, runner: 22, bloater: 25, tank: 34 };
+const HT = { snatcher: 28, walker: 23, runner: 22, bloater: 25, tank: 28 };
 const mid = z => { const [x, y] = spot(z); return [x, y - (land || z.on || z.k === 'runner' ? 8 : 0)]; };
 
 const TILE = 240, LOOKS = {
   open: ['#8b7b4e', '#80704a', '#978757', '#5b5560'], highway: ['#7f8a6a', '#74805f', '#8b9675', '#4d5260'], town: ['#8f8577', '#847a6d', '#9a9082', '#55505c'],
   tunnel: ['#3b3345', '#352d3e', '#433a4e', '#443f4e'], farm: ['#b8963f', '#a5852f', '#cbaa50', '#8a6a42'], home: ['#8b6f4a', '#7f6442', '#987b54', '#574c57']
 };
+// The ground beside the road on the newer roads: base, two shades of it, and the road itself
+const GROUND = {
+  snow: { open: ['#cfdbe4', '#bccbd7', '#e3ebf0', '#565d6c'], highway: ['#c4d2dc', '#b2c2ce', '#d8e3ea', '#4d5464'], home: ['#d6e0e8', '#c3d0db', '#eaf0f4', '#525968'] },
+  beach: { open: ['#d0b67c', '#c2a76d', '#dcc48c', '#6b6068'], highway: ['#8b9a58', '#7f8d50', '#98a765', '#5b5560'], home: ['#d6bd84', '#c7ad72', '#e3cd98', '#655b64'] },
+  street: { open: ['#676070', '#5d5666', '#736c7d', '#484350'], highway: ['#5f5a6c', '#555061', '#6b6679', '#403c4a'], home: ['#6d6676', '#625b6b', '#797283', '#484350'] },
+  wheat: { open: ['#b9a552', '#a08c42', '#cdb965', '#6b5a48'], home: ['#b09c4c', '#97843d', '#c4b05e', '#6b5a48'] }
+};
 function paintRoad(k) {
   const hw = LANE * 1.5 + 6, wide = Math.ceil(LANE * 5 + 80), mid = wide / 2, c = document.createElement('canvas'); c.width = TILE; c.height = wide;
-  const g = c.getContext('2d'), R = seeded(900 + k.length * 77), r = (col, x, y, a, b) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, Math.ceil(a), Math.ceil(b)); }, [base, dk, hi, tar] = LOOKS[k];
+  const g = c.getContext('2d'), R = seeded(900 + k.length * 77), r = (col, x, y, a, b) => { g.fillStyle = col; g.fillRect(x | 0, y | 0, Math.ceil(a), Math.ceil(b)); }, [base, dk, hi, tar] = GROUND[G?.look]?.[k] || LOOKS[k];
   r(base, 0, 0, TILE, wide); for (let i = 0; i < wide * TILE / 200; i++) r(i % 2 ? dk : hi, R() * (TILE - 16), R() * wide, 4 + R() * 12, 1 + R() * 2);
   const edge = side => side < 0 ? 0 : mid + hw, deep = mid - hw;
   for (const s of [-1, 1]) {
@@ -313,21 +314,45 @@ function ground(k, a0, a1, c0 = -999, c1 = 999) { // along-the-road range, and a
 }
 function drawTruck() {
   const w2 = TW / 2, bl = TL - CAB, r = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(a), Math.round(b)); }, R = seeded(41);
-  const roll = (G.went + G.at) * M | 0;
+  const roll = (G.went + G.at) * M | 0, still = calm;
   r('#1d122166', -TL + 3, -w2 + 5, TL, TW);
-  for (const x of [-24, -TL + 14, -TL + 34]) for (const s of [-1, 1]) { r('#1d1221', x - 9, s < 0 ? -w2 - 4 : w2 - 3, 19, 7); for (let i = 0; i < 4; i++) r('#59535f', x - 8 + (i * 5 + roll) % 17, s < 0 ? -w2 - 3 : w2 - 2, 2, 5); }
-  // Bed floor and walls
-  r('#1d1221', -TL, -w2, bl, TW); for (let y = -w2 + RIM, i = 0; y < w2 - RIM; y += 9, i++) r(i % 2 ? '#6b4a33' : '#7a563c', -TL + RIM, y, bl - 2 * RIM, Math.min(8, w2 - RIM - y));
-  const wall = (s, x, y, a, b) => { const hp = G.side[s] / TUNE.side, k = shake[s] > 0 && !calm ? rnd(-1.5, 1.5) : 0; x += k; y += k; r('#1d1221', x, y, a, b); r('#b5653a', x + 1, y + 1, a - 2, b - 2); r('#d98a55', x + 1, y + 1, a - 2, 1);
-    const L = Math.max(a, b); for (let i = 0; i < (1 - hp) * L / 5; i++) { const q = R() * (L - 5), t = R() * 2 + 1; a > b ? r('#1d1221', x + q, y + t, 3 + R() * 3, 3) : r('#1d1221', x + t, y + q, 3, 3 + R() * 3); }
+  // Wheels: tread that rolls, a mudguard above, and a hub
+  for (const x of [-24, -TL + 14, -TL + 35]) for (const s of [-1, 1]) {
+    const y = s < 0 ? -w2 - 5 : w2 - 3; r('#1d1221', x - 10, y, 21, 8); r('#34303a', x - 9, y + 1, 19, 6);
+    for (let i = 0; i < 4; i++) r('#6b6472', x - 9 + (i * 5 + roll) % 18, y + 1, 2, 6);
+    r('#8b98a0', x - 3, s < 0 ? y + 1 : y + 6, 7, 1); r('#d5dadb', x - 1, s < 0 ? y + 1 : y + 6, 2, 1);
+  }
+  // Bed floor: worn planks with grain, joints and nails
+  r('#1d1221', -TL, -w2, bl, TW);
+  for (let y = -w2 + RIM, i = 0; y < w2 - RIM; y += 9, i++) {
+    const h = Math.min(8, w2 - RIM - y), x0 = -TL + RIM, n = bl - 2 * RIM; r(['#7a563c', '#6b4a33', '#75523a'][i % 3], x0, y, n, h); r('#8d6748', x0, y, n, 1);
+    for (let k = 0; k < n / 16; k++) r(k % 3 ? '#5c3f2b' : '#8d6748', x0 + R() * (n - 14), y + 2 + R() * Math.max(1, h - 3), 5 + R() * 9, 1);
+    const j = x0 + (i % 2 ? n * .62 : n * .3); if (h > 5) { r('#3b281d', j, y, 1, h); for (const a of [-3, 3]) for (const b of [2, h - 2]) r('#c9a066', j + a, y + b, 1, 1); }
+  }
+  // Sides: scrap panels bolted on, like the yard fence. Holes open up as they take damage
+  const TIN = [['#b5653a', '#d98a55', '#8d4526'], ['#5f8f8c', '#86b5ab', '#3f6c70'], ['#b5653a', '#d98a55', '#8d4526'], ['#8d8f94', '#b8bab8', '#666a72'], ['#9c4f33', '#bd6c44', '#74382a']];
+  const wall = (s, x, y, a, b) => { const hp = G.side[s] / TUNE.side, k = shake[s] > 0 && !calm ? rnd(-1.5, 1.5) : 0; x += k; y += k; r('#1d1221', x, y, a, b);
+    const L = Math.max(a, b), long = a > b, T = long ? b : a, put = (c, p, q, n, m) => long ? r(c, x + p, y + q, n, m) : r(c, x + q, y + p, m, n), P = seeded(60 + s * 17);
+    for (let p = 1; p < L - 1;) { const n = Math.min(L - 1 - p, 13 + (P() * 11 | 0)), [mid, hi, lo] = TIN[P() * 5 | 0]; put(mid, p, 1, n - 1, T - 2); for (let i = p + 1; i < p + n - 1; i += 3) put(hi, i, 1, 1, T - 3); put(lo, p, T - 2, n - 1, 1); if (n > 6) { put('#f6ead0', p + 1, 1, 1, 1); put('#f6ead0', p + n - 3, 1, 1, 1); } p += n; }
+    for (let i = 0; i < (1 - hp) * L / 5; i++) { const q = R() * (L - 5), t = R() * 2 + 1; long ? r('#1d1221', x + q, y + t, 3 + R() * 3, 3) : r('#1d1221', x + t, y + q, 3, 3 + R() * 3); }
     if (flash[s] > 0) r('#ffffffaa', x, y, a, b);
-    if (hp < 1) { const col = hp < .35 ? '#ff5a36' : '#f6ead0', on = hp >= .35 || calm || performance.now() % 500 < 300; const [bx, by, ba, bb] = a > b ? [x + 4, s === 2 ? y - 4 : y + b + 1, a - 8, 3] : [s === 1 ? x - 4 : x + a + 1, y + 4, 3, b - 8]; r('#1d1221', bx, by, ba, bb); a > b ? r(on ? col : '#7a2a24', bx, by, ba * hp, bb) : r(on ? col : '#7a2a24', bx, by, ba, bb * hp); } };
+    if (hp < 1) { const col = hp < .35 ? '#ff5a36' : '#f6ead0', on = hp >= .35 || calm || performance.now() % 500 < 300; const [bx, by, ba, bb] = long ? [x + 4, s === 2 ? y - 4 : y + b + 1, a - 8, 3] : [s === 1 ? x - 4 : x + a + 1, y + 4, 3, b - 8]; r('#1d1221', bx, by, ba, bb); long ? r(on ? col : '#7a2a24', bx, by, ba * hp, bb) : r(on ? col : '#7a2a24', bx, by, ba, bb * hp); } };
   wall(2, -TL, -w2, bl, RIM); wall(3, -TL, w2 - RIM, bl, RIM); wall(1, -TL, -w2, RIM, TW);
-  // Cab: roof, windscreen, bonnet, bumper
-  const h2 = w2 - 3; r('#1d1221', -CAB, -h2, CAB - 2, h2 * 2); r('#2f8f8b', -CAB + 1, -h2 + 1, CAB - 4, h2 * 2 - 2); r('#4bb3a8', -CAB + 1, -h2 + 1, CAB - 4, 2); r('#1f6668', -CAB + 1, h2 - 4, CAB - 4, 3);
-  r('#1d1221', -17, -h2 + 3, 5, h2 * 2 - 6); r('#a9cbe6', -16, -h2 + 4, 3, h2 * 2 - 8); r('#1f6668', -11, -8, 7, 16); for (const y of [-6, -2, 2, 6]) r('#1d1221', -10, y - 1, 5, 1);
+  for (const y of [-w2, w2 - RIM]) { r('#1d1221', -TL - 1, y, 8, RIM); r('#7d5a45', -TL, y + 1, 6, RIM - 2); r('#a07a55', -TL, y + 1, 6, 1); r('#ff5a36', -TL, y + 2, 2, 2); } // corner posts and tail lights
+  // Cab: roof with a stripe, doors, mirrors, stacks, windscreen, bonnet and lamps
+  const h2 = w2 - 3;
+  for (const s of [-1, 1]) { const y = s < 0 ? -h2 - 4 : h2 - 1; r('#1d1221', -17, y, 5, 5); r('#a9cbe6', -16, y + 1, 3, 3); }
+  r('#1d1221', -CAB, -h2, CAB - 2, h2 * 2); r('#2f8f8b', -CAB + 1, -h2 + 1, CAB - 4, h2 * 2 - 2); r('#5cc4b6', -CAB + 1, -h2 + 1, CAB - 4, 2); r('#1f6668', -CAB + 1, h2 - 4, CAB - 4, 3); r('#17494f', -CAB + 1, h2 - 2, CAB - 4, 1);
+  for (const y of [-h2 + 4, h2 - 7]) { r('#f6ead0', -CAB + 1, y, CAB - 19, 2); r('#c9bfa6', -CAB + 1, y + 1, CAB - 19, 1); } // stripes
+  r('#3b2a40', -CAB + 3, -h2 + 8, 12, h2 * 2 - 16); r('#54405a', -CAB + 3, -h2 + 8, 12, 1); // the open roof that people sit in
+  for (const [x, y, n] of [[-30, h2 - 9, 3], [-13, -h2 + 5, 3], [-6, h2 - 6, 2]]) { r('#8d4526', x, y, n, 1); r('#b5653a', x + 1, y + 1, 1, 1); } // rust
+  for (const s of [-1, 1]) { const y = s * (h2 - 4) - 2; r('#1d1221', -CAB - 4, y, 5, 5); r('#8b98a0', -CAB - 3, y + 1, 3, 3); r('#1d1221', -CAB - 2, y + 2, 1, 1); if (!still) { const q = (performance.now() / 90 + (s > 0 ? 5 : 0)) % 10; r('#d8d2c044', -CAB - 5 - q, y - q / 5, 2 + q / 4, 2 + q / 4); } } // stacks and their smoke
+  r('#1d1221', -17, -h2 + 3, 5, h2 * 2 - 6); r('#a9cbe6', -16, -h2 + 4, 3, h2 * 2 - 8); r('#e6f5fb', -15, -h2 + 6, 1, h2 * .7); r('#e6f5fb', -14, -h2 + 8, 1, h2 * .4); r('#1d1221', -16, -1, 3, 1);
+  r('#1f6668', -11, -h2 + 7, 7, h2 * 2 - 14); r('#3aa39c', -11, -h2 + 7, 7, 1); for (let y = -h2 + 10; y < h2 - 9; y += 4) { r('#1d1221', -10, y, 5, 2); r('#4bb3a8', -10, y + 2, 5, 1); }
   const danger = G.z.some(z => THINGS[z.k]?.bad && !z.done && z.m > 0 && z.m < 48 && Math.abs(z.c - G.lane) < .55); if (danger && (calm || performance.now() % 260 < 160)) { r('#ff5a36', -CAB + 2, -h2 + 2, 5, h2 * 2 - 4); r('#ffd34d', -CAB + 3, -h2 + 5, 3, h2 * 2 - 10); }
-  wall(0, -4, -w2 + 1, 5, TW - 2); for (const y of [-h2 + 2, h2 - 8]) r('#fff3a8', -1, y, 3, 6);
+  wall(0, -4, -w2 + 1, 5, TW - 2);
+  for (let y = -h2 + 11; y < h2 - 11; y += 8) { r('#1d1221', 1, y - 1, 4, 5); r('#d5dadb', 1, y, 3, 3); r('#8b98a0', 1, y + 2, 3, 1); r('#f6ead0', 3, y + 1, 1, 1); } // the ram
+  for (const y of [-h2 + 2, h2 - 8]) { r('#1d1221', -2, y - 1, 5, 8); r('#fff3a8', -1, y, 3, 6); r('#ffffff', 0, y + 1, 1, 3); }
 }
 function drawZed(z) {
   const [x0, y0] = spot(z), kind = z.snatch ? 'snatcher' : z.k, set = ART[kind], f = (G.t * (z.on ? 7 : z.k === 'runner' ? 9 : 3) + z.r * 9 | 0) % 2, h = HT[kind], s = z.on || (z.k === 'runner' ? 1 : 0);
@@ -341,7 +366,7 @@ function drawZed(z) {
 function drawHorde() {
   const reach = F - TL, gap = G.lead * M; if (gap > reach + 20) return; const R = seeded(7), n = land ? H / 11 : W / 11, list = [];
   for (let row = 0; row < 4; row++) for (let i = 0; i < n; i++) { const c = (i + R()) * 11 - (land ? H : W) / 2, a = -TL - gap - 8 - row * 13 - R() * 9 + (calm ? 0 : Math.sin(G.t * 8 + i * 2 + row) * 2); list.push([...pt(a, c + (land ? 8 : 0)), R() * 3 | 0, R()]); }
-  list.sort((a, b) => a[1] - b[1]).forEach(([x, y, o, r]) => ctx.drawImage(zombies[o][land ? 2 : 1][(G.t * 8 + r * 9 | 0) % 2], Math.round(x - 9), Math.round(y - 14)));
+  list.sort((a, b) => a[1] - b[1]).forEach(([x, y, o, r]) => ctx.drawImage(zombies[o][land ? 2 : 1][(G.t * 8 + r * 9 | 0) % 2], Math.round(x - 11), Math.round(y - 14)));
 }
 function draw(dt) {
   const ahead = TUNE.see * M + 4, end = left() * M, cur = G.route[G.leg], next = G.route[G.leg + 1], f = forkAt(G.leg);
@@ -351,13 +376,13 @@ function draw(dt) {
     if (end < ahead) { const m = Math.round((1 - G.x) * LANE); if (next) ground(next, end, ahead); else if (f) { ground(f[0], end, ahead, -999, m); ground(f[1], end, ahead, m, 999); ctx.fillStyle = '#1d1221'; ctx.fillRect(end, m - 3, ahead - end, 6); ctx.fillStyle = '#ff5a36'; ctx.fillRect(end, m - 1, ahead - end, 2); } else { ground('home', end, ahead); ctx.fillStyle = '#1d1221'; ctx.fillRect(end, -300, 14, 600); ctx.fillStyle = '#7f8f9c'; ctx.fillRect(end + 2, -300, 10, 600); ctx.fillStyle = '#ffd34d'; for (let y = -300; y < 300; y += 24) ctx.fillRect(end + 2, y, 10, 12); } }
     for (const z of G.z) if (!z.hp && z.k !== 'survivor') { const im = z.k === 'wreck' ? wreck : z.k === 'divider' ? divider : null; if (im) { const k = z.k === 'wreck' ? 1.25 : 1, a = Math.round(z.m * M), c = Math.round((z.c - G.x) * LANE); ctx.save(); ctx.translate(a + im.width * k / 2, c); if (z.k === 'wreck' && z.r > .5) ctx.scale(1, -1); ctx.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); ctx.restore(); } }
   });
-  for (const z of G.z) if (THINGS[z.k]?.get) { const [x, y] = spot(z), b = calm ? 0 : Math.round(Math.sin(G.t * 6) * 2); ctx.fillStyle = '#ffd34d55'; ctx.fillRect(Math.round(x) - 12, Math.round(y) - 12, 24, 24); z.k === 'survivor' ? ctx.drawImage(folk[z.o][(G.t * 5 | 0) % 2], Math.round(x) - 5, Math.round(y) - 8 + b) : ctx.drawImage(icons[z.k === 'can' ? 'can' : 'box'], Math.round(x) - 8, Math.round(y) - 8 + b); }
+  for (const z of G.z) if (THINGS[z.k]?.get) { const [x, y] = spot(z), b = calm ? 0 : Math.round(Math.sin(G.t * 6) * 2); ctx.fillStyle = '#ffd34d55'; ctx.fillRect(Math.round(x) - 12, Math.round(y) - 12, 24, 24); z.k === 'survivor' ? ctx.drawImage(folk[z.o][1 + (G.t * 5 | 0) % 2], Math.round(x) - 7, Math.round(y) - 10 + b) : ctx.drawImage(icons[z.k === 'can' ? 'can' : 'box'], Math.round(x) - 8, Math.round(y) - 8 + b); }
   const zs = G.z.filter(z => z.hp).sort((a, b) => spot(a)[1] - spot(b)[1]), under = z => land ? spot(z)[1] < C : z.k !== 'runner' && !z.on;
   zs.filter(under).forEach(drawZed); drawHorde(); frame(drawTruck);
-  const ride = aboard().slice(0, 6), riders = ride.length; for (let i = 0; i < riders; i++) { const [x, y] = pt(-CAB + 9, (i - (riders - 1) / 2) * Math.min(13, (TW - 14) / riders)); ctx.drawImage(folk[ride[i].o][0], Math.round(x) - 5, Math.round(y) - 9); }
+  const ride = aboard().slice(0, 6), riders = ride.length; for (let i = 0; i < riders; i++) { const [x, y] = pt(-CAB + 9, (i - (riders - 1) / 2) * Math.min(13, (TW - 14) / riders)); ctx.drawImage(folk[ride[i].o][land ? 'side' : 'back'][0], 0, 0, 14, 13, Math.round(x) - 7, Math.round(y) - 7, 14, 13); /* sitting, so only the top half shows */ }
   zs.filter(z => !under(z)).forEach(drawZed);
   const h = held(); let cry;
-  if (h) { const [a, b] = spot(h), [x, y] = [Math.round(a + (land && h.on === 1 ? 12 : h.on === 1 || land ? 13 : h.on === 2 ? 9 : -9)), Math.round(b - (land ? 2 : 11))]; ctx.drawImage(folk[G.crew.find(p => p.n === h.who)?.o || 0][(G.t * 10 | 0) % 2], x - 5, y - 9 + (calm ? 0 : Math.sin(G.t * 20))); cry = [x, y - 14]; }
+  if (h) { const [a, b] = spot(h), [x, y] = [Math.round(a + (land && h.on === 1 ? 12 : h.on === 1 || land ? 13 : h.on === 2 ? 9 : -9)), Math.round(b - (land ? 2 : 11))]; ctx.drawImage(folk[G.crew.find(p => p.n === h.who)?.o || 0][1 + (G.t * 10 | 0) % 2], x - 7, y - 12 + (calm ? 0 : Math.sin(G.t * 20))); cry = [x, y - 14]; }
   if (road().dark) { const [x, y] = pt(TUNE.see * M * .15, 0), R = TUNE.see * M * .62, g = ctx.createRadialGradient(x, y, R * .55, x, y, R * 1.05); g.addColorStop(0, '#0d081000'); g.addColorStop(1, '#0d0810d0'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
   if (dust > 0) { dust -= dt; ctx.fillStyle = `rgba(200,180,140,${Math.max(0, dust * 1.6)})`; ctx.fillRect(0, 0, W, H); }
   if (G.lead < 14) { ctx.fillStyle = `rgba(150,16,40,${.2 * (1 - G.lead / 14)})`; ctx.fillRect(0, 0, W, H); }
@@ -403,7 +428,7 @@ function hud() {
 
 // ---------- Input ----------
 field.addEventListener('pointerdown', e => {
-  if (scene !== Drive || mode !== 'play' || e.button) return; const r = field.getBoundingClientRect(), x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S;
+  if (live !== Drive || mode !== 'play' || e.button) return; const r = field.getBoundingClientRect(), x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S;
   let best, near = 20; for (const z of G.z) if (z.hp) { const [a, b] = mid(z), d = Math.hypot(a - x, b - y) - (z.k === 'tank' ? 8 : 0); if (d < near) near = d, best = z; }
   if (best) return shoot(best); const c = land ? y - C : x - C; if (Math.abs(c) > TW / 2) steer(Math.sign(c)); // empty road beside you steers
 });

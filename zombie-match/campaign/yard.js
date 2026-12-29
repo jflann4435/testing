@@ -72,25 +72,21 @@ const YARDS = [
   { name: 'Police station', look: ['#6f7a80', '#657076', '#7c878d', '#4c5c4c', '#95a58c', '#565f64'], floor: ['#3f4658', '#4a5266', '#353b4b'], prop: 'cruiser' },
   { name: 'The bridge', look: ['#4f7890', '#476e86', '#5b869e', '#3d6078', '#8fb8c8', '#3a5c72'], floor: ['#55505c', '#625c6a', '#48434e'], prop: 'boxcar' }
 ];
+YARDS.push( // the ground on the newer roads
+  { name: 'Beach', look: ['#d0b67c', '#c2a76d', '#dcc48c', '#8f9a5a', '#e9d8a8', '#a98f5c'], floor: ['#6a5a52', '#75645c', '#5c4d46'], prop: 'wreck' },
+  { name: 'Snow', look: ['#cfdbe4', '#bccbd7', '#e3ebf0', '#7d93a0', '#f7fafb', '#9fb2bf'], floor: ['#4d5568', '#5a6378', '#424959'], prop: 'crates' },
+  { name: 'Street', look: ['#676070', '#5d5666', '#736c7d', '#4b4654', '#878090', '#4f4959'], floor: ['#43394a', '#4d4255', '#393040'], prop: 'cruiser' });
 const YD = () => YARDS[G.place];
 const faces = {}; for (const k in ITEMS) faces[k] = cardFace(k, ITEMS[k][0]);
-const ART = {
-  walker: zombies,
-  runner: [ghoul(18, 22, { head: 6, body: 5, torso: 7, leg: 6, arm: 2, sk: '#d8c66a', dk: '#a08a3c', shirt: '#d23a3a', legs: '#2f3f5c', hair: '#d23a3a' })],
-  spitter: [ghoul(20, 24, { head: 9, body: 8, torso: 7, leg: 4, sk: '#4fb0a0', dk: '#2f7a72', shirt: '#355c66', legs: '#2b3d49', hair: '#2f7a72', maw: 1 })],
-  bloater: [ghoul(24, 25, { head: 7, body: 12, torso: 11, leg: 3, sk: '#d99a7a', dk: '#a8634c', shirt: '#e07a2c', legs: '#5a3a28', belly: '#e07a2c', glow: '#ffd34d' })],
-  tank: [ghoul(26, 28, { head: 8, body: 14, torso: 12, leg: 5, arm: 4, sk: '#9a7bc0', dk: '#6a4f92', shirt: '#4a3a6b', legs: '#33293f', plate: 1 })],
-  brute: [ghoul(34, 34, { head: 11, body: 18, torso: 14, leg: 6, arm: 6, sk: '#c85a5a', dk: '#8a3038', shirt: '#5a2a30', legs: '#2f2028', horn: 1, plate: 1 })],
-  spewer: [ghoul(32, 34, { head: 14, body: 14, torso: 12, leg: 5, arm: 4, sk: '#5fcf9a', dk: '#2f8a68', shirt: '#2f5a5c', legs: '#22383d', belly: '#a6e04a', glow: '#f0ff9a', maw: 1, horn: 1 })],
-  carrier: [ghoul(36, 34, { head: 9, body: 20, torso: 16, leg: 4, arm: 4, sk: '#e0a85a', dk: '#a06a2c', shirt: '#8a4a2a', legs: '#4a2a20', belly: '#c8642a', glow: '#ffe37a', horn: 1 })],
-  hollow: [ghoul(36, 38, { head: 14, body: 14, torso: 15, leg: 7, arm: 5, sk: '#d8d2e8', dk: '#8a80a8', shirt: '#2b2140', legs: '#1d1730', hair: '#1d1221', eye: '#5fd0ee', maw: 1, horn: 1 })]
-};
-const WHITE = {}; for (const k in ART) { WHITE[k] = white(ART[k][0][0][0]); KINDS[k].h = ART[k][0][0][0].height; KINDS[k].w = ART[k][0][0][0].width; }
+const ART = CAST;
+// Width that counts as a hit when you tap. The drawings are a little wider than this, so new art doesn't change the difficulty
+const HIT = { walker: 18, runner: 18, spitter: 20, bloater: 24, tank: 26, brute: 34, spewer: 32, carrier: 36, hollow: 36 };
+const WHITE = {}; for (const k in KINDS) { WHITE[k] = white(ART[k][0][0][0]); KINDS[k].h = ART[k][0][0][0].height; KINDS[k].w = ART[k][0][0][0].width; }
 // ---------- Game state: plain data only ----------
 let G, done, failed;
 const fresh = c => ({
   twist: c.twist, sickIn: 0,
-  v: 1, t: 0, place: c.yard, threat: c.threat ?? 1, cyc: c.cyc, gap: c.gap, bossHp: c.bossHp, boss: c.boss, timer: c.timer, room: c.room, last: c.last, raid: c.raid, ease: c.ease || 0, label: c.label, pack: c.pack, skill: c.skill, photo: c.photo ? 1 : 0, chill: 0, fogAt: 0, fogIn: 4, ph: 0, pt: 0, met: [...c.met], beat: 0, scrap: c.scrap, ammo: c.ammo, fuel: c.fuel, free: (c.raid ? 0 : c.perk.turrets || 0) + (c.free || 0), z: [],
+  v: 1, t: 0, name: c.name, prop: c.prop, setup: c.setup || 0, place: c.yard, threat: c.threat ?? 1, cyc: c.cyc, gap: c.gap, bossHp: c.bossHp, boss: c.boss, timer: c.timer, room: c.room, last: c.last, raid: c.raid, ease: c.ease || 0, label: c.label, pack: c.pack, skill: c.skill, photo: c.photo ? 1 : 0, chill: 0, fogAt: 0, fogIn: 4, ph: 0, pt: 0, met: [...c.met], beat: 0, scrap: c.scrap, ammo: c.ammo, fuel: c.fuel, free: (c.raid ? 0 : c.perk.turrets || 0) + (c.free || 0), z: [],
   // Eight fence sections, two per side, clockwise from the top: health, level, turret, wall gear
   fence: Array(8).fill(TUNE.fenceHp[c.fence || 1]), lv: Array(8).fill(c.fence || 1), emp: Array(8).fill(null), gear: Array(8).fill(null),
   folk: c.crew.map((p, i) => ({ ...p, u: 3.95 - i * .06, post: null })), spawnIn: 1.5,
@@ -256,7 +252,7 @@ function die(z) {
   if (z.boss) {
     const r = TUNE.bossReward; G.stat.bosses++; G.scrap += r.scrap; G.ammo += r.ammo; heal(r.heal); sfx.boom();
     fx.push({ ring: 90, x, y, t: .5, T: .5 }); for (const q of [...G.z]) die(q);
-    enter(5); banner(`${KINDS[z.k].name} is down`, G.last ? 'The hill is yours' : 'The yard is yours. Match what you can, then load the truck.'); sfx.clear();
+    enter(5); banner(`${KINDS[z.k].name} is down`, G.last ? 'That was the last of them' : 'The yard is yours. Match what you can, then load the truck.'); sfx.clear();
   }
 }
 function blast(x, y) {
@@ -274,7 +270,7 @@ function spawn(k, at) {
 function enter(ph) {
   G.ph = ph; G.pt = 0; G.spawnIn = .5; const P = PHASES[ph];
   if (P.name === 'Boss') { const k = G.boss; spawn(k); sfx.roar(); return banner(KINDS[k].name, KINDS[k].eat ? 'It eats what you remember. Every match hits it' : 'Every match hits it'); }
-  if (P.calm) { if (!ph) banner(G.raid ? 'They are back' : G.twist ? TWISTS[G.twist].name : G.label, G.raid ? 'Hold the fence until they give up' : { fog: 'You cannot turn over a card in the fog', swap: 'Two cards trade places after every match', infect: 'Clear green cards before they spread', triples: 'Turn over all three to match them' }[G.twist] || 'Get ready. They are coming.'); return; }
+  if (P.calm) { if (!ph) banner(G.raid ? 'They are back' : G.name ? G.name : G.twist ? TWISTS[G.twist].name : G.label, G.raid ? 'Hold the fence until they give up' : { fog: 'You cannot turn over a card in the fog', swap: 'Two cards trade places after every match', infect: 'Clear green cards before they spread', triples: 'Turn over all three to match them' }[G.twist] || 'Get ready. They are coming.'); return; }
   const next = Object.keys(KINDS).find(k => KINDS[k].from && k !== 'walker' && open(k) && !G.met.includes(k));
   if (next) { G.met.push(next); spawn(next); banner(P.name, `New: ${KINDS[next].name}. ${KINDS[next].tip}.`); } else banner(P.name);
 }
@@ -340,7 +336,7 @@ function paintGround() {
   for (let i = 0; i < H; i += 5) { r(track, W * .06 + Math.sin(i / 30) * 4, i, 4, 3); r(track, W * .06 + 13 + Math.sin(i / 30) * 4, i, 4, 3); }
   const free = (x, y, a, b) => x + a < Y.x - 4 || x > Y.x + Y.w + 4 || y + b < Y.y - 4 || y > Y.y + Y.h + 4;
   for (let i = 0; i < W * H / 3200; i++) { const s = [rock, shrub, shrub][i % 3], x = R() * W | 0, y = R() * H | 0; if (free(x, y, 14, 14)) g.drawImage(s, x, y); }
-  const prop = PROPS[YD().prop]; if (Y.x > prop.width + 8) { g.drawImage(prop, 4, H * .72 - prop.height | 0); g.drawImage(prop, W - prop.width - 4, H * .12 | 0); }
+  const prop = PROPS[G?.prop] || PROPS[YD().prop]; if (Y.x > prop.width + 8) { g.drawImage(prop, 4, H * .72 - prop.height | 0); g.drawImage(prop, W - prop.width - 4, H * .12 | 0); }
   r(fl, Y.x, Y.y, Y.w, Y.h);
   for (let i = 0; i < Y.w * Y.h / 130; i++) r(i % 2 ? flHi : flDk, Y.x + R() * (Y.w - 8), Y.y + R() * (Y.h - 3), 3 + R() * 6, 1 + R() * 2);
 }
@@ -388,7 +384,8 @@ function drawCrew() {
   const out = [[0, -4], [4, 0], [0, 3], [-4, 0]], items = [];
   const bar = (x, y, f) => { if (f >= 1) return; ctx.fillStyle = '#1d1221'; ctx.fillRect(x - 8, y, 16, 3); ctx.fillStyle = f < .35 ? '#ff5a36' : '#ffd34d'; ctx.fillRect(x - 7, y + 1, Math.max(1, 14 * f | 0), 1); };
   const alert = (x, y) => { if (!calm && performance.now() % 900 > 600) return; ctx.fillStyle = '#1d1221'; ctx.fillRect(x - 3, y - 9, 6, 10); ctx.fillStyle = '#ffd34d'; ctx.fillRect(x - 1, y - 8, 2, 5); ctx.fillRect(x - 1, y - 2, 2, 2); };
-  for (const f of G.folk) { const [x, y] = upos(f.u).map(Math.round), step = f.post && !f.on ? (G.t * 7 | 0) % 2 : 0, low = f.on && f.post[1] === 'emp' && f.post[0] < 2 ? 9 : 0; items.push([y + low, () => ctx.drawImage(folk[f.o][step], x - 5, y - 15 + low)]); }
+  for (const f of G.folk) { const [x, y] = upos(f.u).map(Math.round), step = f.post && !f.on ? 1 + (G.t * 7 | 0) % 2 : 0, out = f.on ? f.u | 0 : 2, // on guard, they look out over the fence
+    im = (out === 0 ? folk[f.o].back : out === 2 ? folk[f.o] : folk[f.o].side)[step], low = f.on && f.post[1] === 'emp' && f.post[0] < 2 ? 9 : 0; items.push([y + low, () => { if (out !== 3) return ctx.drawImage(im, x - 7, y - 19 + low); ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, -7, y - 19 + low); ctx.restore(); }]); }
   for (let s = 0; s < 8; s++) {
     const o = out[s >> 1], e = G.emp[s], g = G.gear[s];
     if (e) { const [x, y] = upos(postU([s, 'emp'])).map(Math.round), X = x + o[0], Y0 = y + o[1]; items.push([y + 1, () => {
@@ -463,10 +460,10 @@ function hud() {
 
 // Taps outside the cards: the fence itself repairs, anything beyond it shoots
 field.addEventListener('pointerdown', e => {
-  if (scene !== Yard || mode !== 'play' || e.button) return;
+  if (live !== Yard || mode !== 'play' || e.button) return;
   const r = field.getBoundingClientRect(), x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S;
   for (let s = 0; s < 8; s++) { const [a, b, w, h] = segRect(s), side = s >> 1, i = 5; if (x >= a - (side === 1 ? i : 0) && x < a + w + (side === 3 ? i : 0) && y >= b - (side === 2 ? i : 0) && y < b + h + (side === 0 ? i : 0)) return tool ? place(tool, s) : repair(s); }
-  let best, near = 22; for (const z of G.z) { const [zx, zy] = zpos(z), d = Math.hypot(zx - x, zy - (KINDS[z.k].h >> 1) - y) - (KINDS[z.k].w - 18) / 2; if (d < near) near = d, best = z; }
+  let best, near = 22; for (const z of G.z) { const [zx, zy] = zpos(z), d = Math.hypot(zx - x, zy - (KINDS[z.k].h >> 1) - y) - (HIT[z.k] - 18) / 2; if (d < near) near = d, best = z; }
   if (best) shoot(best);
 });
 
@@ -484,7 +481,7 @@ $('tools').innerHTML = TOOLS.map(([k, n], i) => `<button class="tool" id="t-${k}
 TOOLS.forEach(([k]) => $('t-' + k).onclick = () => pick(k));
 $('next').onclick = moveOn;
 function key(e) { const t = TOOLS[+e.key - 1]; if (t) pick(t[0]); if (e.key === 'Escape' && tool) { tool = null; return true; } }
-function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; tool = null; fx = []; tint = 0; flash.fill(0); shake.fill(0); layout(); deal(); mode = 'play'; enter(0); }
+function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; tool = null; fx = []; tint = 0; flash.fill(0); shake.fill(0); layout(); deal(); mode = 'play'; enter(0); G.pt = -G.setup; }
 function restore(g, ok, bad) { G = g; done = ok; failed = bad; layout(); }
-return { YARDS, start, restore, update, draw, hud, layout, key, get G() { return G; }, bot: { flip, shoot, pick, place, repair, moveOn, blocked, cost, maxHp, TUNE, PHASES, KINDS, ITEMS } };
+return { YARDS, PROPS, start, restore, update, draw, hud, layout, key, get G() { return G; }, bot: { flip, shoot, pick, place, repair, moveOn, blocked, cost, maxHp, TUNE, PHASES, KINDS, ITEMS } };
 })();

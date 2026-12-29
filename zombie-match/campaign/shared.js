@@ -12,6 +12,7 @@ function sprite(w, h, draw, outline = '#1d1221') {
   const p = {
     r(col, x, y, a = 1, b = 1) { g.fillStyle = col; g.fillRect(x, y, a, b); },
     disk(col, cx, cy, r) { g.fillStyle = col; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r) g.fillRect(x, y, 1, 1); },
+    pic(c, x, y) { g.drawImage(c, x, y); },
     cut(cx, cy, r) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x + .5 - cx) ** 2 + (y + .5 - cy) ** 2 <= r * r) g.clearRect(x, y, 1, 1); }
   };
   draw(p);
@@ -22,28 +23,7 @@ function sprite(w, h, draw, outline = '#1d1221') {
   }
   return c;
 }
-// Every other zombie is one body plan with different proportions
-function ghoul(w, h, o) {
-  return ['front', 'back', 'side'].map(view => [0, 1].map(f => sprite(w, h, p => {
-    const { head, body, torso, leg, sk, dk, shirt, legs, hair = '#3a2c3a', eye = '#fff3a8', arm = 3 } = o, cx = w >> 1, ty = h - 2 - leg - torso, bx = cx - (body >> 1), hx = cx - (head >> 1) + (view === 'side' ? 1 : 0), hy = ty - head + 1, lw = Math.max(2, body * .36 | 0);
-    p.r(legs, bx, ty + torso, lw, leg + f); p.r(legs, bx + body - lw, ty + torso, lw, leg + 1 - f);
-    if (view !== 'side') for (const [x, k] of [[bx - arm, f], [bx + body, 1 - f]]) { p.r(sk, x, ty + 1 + k, arm, torso * .8 | 0); p.r(dk, x, ty + k + (torso * .8 | 0), arm, 1); }
-    p.r(shirt, bx, ty, body, torso); p.r('#00000033', bx, ty + torso - 2, body, 2);
-    if (o.belly) { const r = body * .62; p.disk(o.belly, cx, ty + torso * .6, r); p.disk(o.glow, cx - r * .3, ty + torso * .45, r * .3); p.disk(o.glow, cx + r * .4, ty + torso * .8, r * .22); }
-    if (o.plate) { p.r('#59636b', bx - 1, ty, body + 2, torso * .55 | 0); p.r('#a9b8c0', bx - 1, ty, body + 2, 1); p.r('#8b98a0', bx - arm, ty - 1, arm + 2, 4); p.r('#8b98a0', bx + body - 2, ty - 1, arm + 2, 4); p.r('#f6ead0', bx + 1, ty + 2); p.r('#f6ead0', bx + body - 2, ty + 2); }
-    p.r(sk, hx, hy, head, head); p.r(dk, hx, hy + head - 2, head, 1); p.r(hair, hx, hy, head, view === 'back' ? head * .7 | 0 : Math.max(1, head >> 2));
-    const e = Math.max(1, head >> 2), ey = hy + (head * .42 | 0);
-    if (view === 'front') { p.r(eye, hx + 1, ey, e, e); p.r(eye, hx + head - 1 - e, ey, e, e); p.r('#b3202a', hx + e, ey); p.r('#b3202a', hx + head - 1 - e, ey); p.r('#2b1d30', hx + 2, hy + head - 2, head - 4, 1); }
-    if (view === 'side') { p.r(hair, hx, hy, head >> 1, head >> 1); p.r(eye, hx + head - 1 - e, ey, e, e); p.r('#2b1d30', hx + head - 3, hy + head - 2, 3, 1); const a = Math.min(arm, 5), y = ty + 1 + f; p.r(sk, cx, y, Math.min(w - cx - 1, (body >> 1) + 5), a); p.r(dk, cx, y + a, Math.min(w - cx - 2, (body >> 1) + 4), 1); }
-    if (o.horn) { p.r('#f6ead0', hx - 1, hy - 1, 2, 4); p.r('#f6ead0', hx + head - 1, hy - 1, 2, 4); }
-    if (o.maw && view !== 'back') { p.r('#2b1d30', hx + 1, hy + head - 4, head - 2, 3); p.r('#d6ff5a', hx + 2, hy + head - 3, head - 4, 2); }
-  })));
-}
-const SHIRTS = ['#3f78b5', '#d9663f', '#e0b23c', '#c45a86'];
-function person(p, x, y, shirt, f = 0) {
-  p.r('#5a3a28', x + 1, y, 6, 3); p.r('#f0bd90', x + 1, y + 2, 6, 4); p.r('#1d1221', x + 2, y + 3); p.r('#1d1221', x + 5, y + 3);
-  p.r(shirt, x, y + 6, 8, 5); p.r('#f0bd90', x, y + 9, 1, 2); p.r('#f0bd90', x + 7, y + 9, 1, 2); p.r('#3b3a55', x + 1, y + 11, 2, f ? 2 : 3); p.r('#3b3a55', x + 5, y + 11, 2, f ? 3 : 2);
-}
+const SHIRTS = HUMAN.STRANGERS.map(L => L.shirt);
 const ICON = {
   gear: p => { p.r('#9aa3a8', 7, 1, 2, 14); p.r('#9aa3a8', 1, 7, 14, 2); for (const [x, y] of [[3, 3], [11, 3], [3, 11], [11, 11]]) p.r('#9aa3a8', x, y, 2, 2); p.disk('#b9c2c4', 8, 8, 5); p.disk('#7d868d', 8, 8, 3.2); p.cut(8, 8, 2); p.r('#eef3ee', 5, 4, 3, 1); },
   pipe: p => { p.r('#c4703c', 2, 3, 9, 4); p.r('#c4703c', 8, 3, 4, 11); p.r('#e89a5c', 2, 4, 8, 1); p.r('#e89a5c', 9, 5, 1, 8); p.r('#8d4526', 1, 2, 2, 6); p.r('#8d4526', 7, 12, 6, 2); p.r('#8d4526', 11, 7, 1, 5); },
@@ -57,8 +37,8 @@ const ICON = {
   bills: p => { p.r('#3f7d3c', 3, 3, 12, 7); p.r('#7cc263', 1, 5, 12, 8); p.r('#a7e08a', 2, 6, 10, 1); p.disk('#3f7d3c', 7, 9, 2.3); p.r('#f7f1e1', 1, 8, 2, 2); p.r('#f7f1e1', 11, 8, 2, 2); },
   gem: p => { for (let i = 0; i < 4; i++) p.r('#5fd0ee', 4 - i, 2 + i, 8 + i * 2, 1); for (let i = 0; i < 8; i++) p.r(i % 2 ? '#2f9cd0' : '#3fb3df', 1 + i, 6 + i, Math.max(1, 14 - i * 2), 1); p.r('#d9f7ff', 5, 3, 3, 2); p.r('#d9f7ff', 6, 7, 1, 4); },
   watch: p => { p.r('#7a4a2a', 5, 0, 6, 16); p.disk('#e3b23c', 8, 8, 5.5); p.disk('#fff7df', 8, 8, 4); p.r('#1d1221', 7, 5, 1, 4); p.r('#1d1221', 7, 8, 3, 1); },
-  survivor: p => person(p, 4, 1, '#3f78b5'),
-  pair: p => { person(p, 0, 1, '#d9663f'); person(p, 8, 1, '#3f78b5'); },
+  survivor: p => p.pic(HUMAN.human(HUMAN.STRANGERS[0]), 1, 0),
+  pair: p => { p.pic(HUMAN.human(HUMAN.STRANGERS[1]), -3, 0); p.pic(HUMAN.human(HUMAN.STRANGERS[2]), 5, 0); },
   turret: p => { p.r('#59636b', 7, 3, 9, 3); p.r('#8b98a0', 7, 3, 9, 1); p.r('#3c444b', 3, 2, 6, 6); p.r('#8b98a0', 3, 2, 6, 1); p.r('#59636b', 5, 8, 2, 2); for (const [x, y] of [[1, 10], [6, 10], [11, 10], [3, 13], [8, 13]]) { p.r('#cbb07a', x, y, 4, 3); p.r('#a0854f', x, y + 2, 4, 1); } },
   bow: p => { for (const [x, y] of [[4, 1], [6, 2], [8, 3], [9, 5], [10, 7], [9, 9], [8, 11], [6, 12], [4, 13]]) p.r('#b98148', x, y, 2, 2); p.r('#f6ead0', 4, 3, 1, 10); p.r('#d5dadb', 1, 7, 13, 1); p.r('#d5dadb', 12, 6, 2, 3); },
   gun: p => { p.r('#3c444b', 1, 4, 14, 3); p.r('#8b98a0', 1, 4, 14, 1); p.r('#59636b', 8, 7, 2, 6); p.r('#8d5a30', 1, 6, 4, 5); p.r('#8d5a30', 5, 7, 2, 3); },
@@ -122,18 +102,7 @@ const TWISTS = {
   triples: { name: 'Three of a kind', how: 'Every card has two twins. Turn over all three in a row to match them. They pay more and hit the boss harder.' }
 };
 
-// Zombies: 3 outfits x 3 views (front, back, side) x 2 walk frames
-const OUTFITS = [['#8e4fa0', '#4a3a6b'], ['#c9603f', '#3f4a5c'], ['#d8c9a0', '#6b4634']];
-const zombies = OUTFITS.map(([shirt, legs]) => ['front', 'back', 'side'].map(view => [0, 1].map(f => sprite(18, 23, p => {
-  const sk = '#8fc06a', dk = '#5c8a48';
-  p.r(legs, 5, 16, 3, f ? 5 : 4); p.r(legs, 10, 16, 3, f ? 4 : 5); p.r('#2b1d30', 5, f ? 20 : 19, 3, 2); p.r('#2b1d30', 10, f ? 19 : 20, 3, 2);
-  p.r(shirt, 5, 10, 8, 7); p.r('#00000033', 5, 15, 8, 2); p.r(sk, 6, 16, 2, 1);
-  p.r(sk, 5, 2, 8, 8); p.r(dk, 5, 8, 8, 1); p.r('#3a2c3a', 5, 1, 7, 2);
-  if (view === 'front') { p.r('#fff3a8', 6, 5, 2, 2); p.r('#fff3a8', 10, 5, 2, 2); p.r('#b3202a', 7, 6); p.r('#b3202a', 10, 6); p.r('#2b1d30', 7, 8, 4, 1); p.r(sk, 2, 10 + f, 3, 5); p.r(sk, 13, 11 - f, 3, 5); p.r(dk, 2, 14 + f, 3, 1); p.r(dk, 13, 15 - f, 3, 1); p.r('#b3202a', 9, 12, 2, 2); }
-  if (view === 'back') { p.r('#3a2c3a', 5, 1, 8, 5); p.r(sk, 3, 6 + f, 2, 6); p.r(sk, 13, 7 - f, 2, 6); p.r('#00000033', 8, 10, 1, 6); }
-  if (view === 'side') { p.r('#3a2c3a', 5, 1, 4, 5); p.r('#fff3a8', 11, 5, 2, 2); p.r('#b3202a', 12, 6); p.r('#2b1d30', 10, 8, 3, 1); p.r(sk, 11, 10 + f, 6, 2); p.r(dk, 11, 12 - f + f * 2, 5, 1); }
-}))));
-const folk = SHIRTS.map(c => [0, 1].map(f => sprite(10, 16, p => person(p, 1, 1, c, f))));
+const folk = HUMAN.STRANGERS.map(HUMAN.figure); // fight.js adds the named people
 const small = {}; for (const k of ['bow', 'gun', 'shield']) { const c = document.createElement('canvas'); c.width = c.height = 10; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(icons[k], 0, 0, 10, 10); small[k] = c; }
 const bags = sprite(16, 9, p => { for (const [x, y] of [[1, 4], [6, 5], [11, 4], [3, 1], [8, 1]]) { p.r('#cbb07a', x, y, 4, 3); p.r('#a0854f', x, y + 2, 4, 1); } });
 const white = c => { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, d.width, d.height); return d; };
@@ -187,7 +156,7 @@ function resume() { mode = 'play'; $('panel').hidden = true; document.body.class
 function pause() {
   if (mode !== 'play') return; mode = 'paused'; document.body.classList.add('hush');
   panel('<h1>Paused</h1><p>The cards are hidden until you go back in.</p>', 'Resume', resume);
-  const b = alt($('mute').textContent, () => { $('mute').click(); b.textContent = $('mute').textContent; });
+  const b = alt($('mute').textContent, () => { $('mute').click(); b.textContent = $('mute').textContent; }); pauseMenu();
 }
 // One card button: a back, a face, and a flip on press
 function cardButton(i, flip) {
