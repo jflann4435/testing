@@ -1,6 +1,6 @@
 // The steering test: swipes, the optional arrows, and what gets counted. Loads before drive.js.
 let live = null;
-const set = { arrows: false };   // the arrows start switched off
+const set = { arrows: false, plow: true }; // the arrows start switched off, and the cow catcher card is in the deck
 const ARROW = 44, SWIPE = 24;    // pixels: the size of an arrow, and how far a finger moves before it is a swipe
 // Counted separately with the arrows off and on, over every drive since the page was opened
 const blank = () => ({ t: 0, swipes: 0, arrows: 0, keys: 0, crashes: 0, stray: 0, over: 0 });
@@ -11,7 +11,7 @@ const tally = (what, n = 1) => { counts[set.arrows ? 'on' : 'off'][what] += n; }
 function placeArrows() {
   const g = Drive.geom(), long = Math.min(ARROW * 1.2, g.cab);
   [-1, 1].forEach((d, i) => {
-    const c = d * (g.wide / 2 + ARROW / 2 + 20), a = -g.cab / 2, [x, y, w, h] = g.land ? [g.nose + a, g.mid + c, long, ARROW] : [g.mid + c, g.h - g.nose - a, ARROW, long], el = $('a' + i);
+    const c = d * Math.min(g.wide / 2 + ARROW / 2 + 14, (g.land ? g.h : g.w) / 2 - ARROW / 2 - 4), a = -g.cab / 2, [x, y, w, h] = g.land ? [g.nose + a, g.mid + c, long, ARROW] : [g.mid + c, g.h - g.nose - a, ARROW, long], el = $('a' + i);
     Object.assign(el.style, { left: x - w / 2 + 'px', top: y - h / 2 + 'px', width: w + 'px', height: h + 'px' });
     el.style.setProperty('--turn', (g.land ? d < 0 ? 0 : 180 : d * 90) + 'deg');
     el.setAttribute('aria-label', g.land ? d < 0 ? 'Steer up' : 'Steer down' : d < 0 ? 'Steer left' : 'Steer right');
@@ -43,5 +43,6 @@ const table = () => {
   return `<h2>So far</h2><table id="tally"><tr><th>Arrows<th>Time<th>Crashes<th>Swipes<th>Key steers<th>Arrow presses<th>Stray clicks</tr>${rows.map(([k, c]) => `<tr><td>${k === 'on' ? 'On' : 'Off'}<td>${mmss(c.t)}<td>${c.crashes}<td>${c.swipes}<td>${c.keys}<td>${c.arrows}<td>${c.stray}</tr>`).join('')}</table>
   <p>A stray click or tap hit no zombie, and would have moved the truck under the old controls.${over ? ` ${over} of the arrow presses landed on an arrow with a zombie under it.` : ''}</p>`;
 };
-const addSwitch = () => { const b = alt('', () => {}); b.classList.add('switch'); setArrows(set.arrows); };
+const plowText = () => `Cow catcher card: ${set.plow ? 'on' : 'off'}`;
+const addSwitch = () => { const p = alt(plowText(), () => { set.plow = !set.plow; p.textContent = plowText(); }); const b = alt('', () => {}); b.classList.add('switch'); setArrows(set.arrows); };
 function pauseMenu() { $('box').querySelector('p').insertAdjacentHTML('afterend', table()); $('box').classList.add('wide'); addSwitch(); alt('Start a new drive', go); }

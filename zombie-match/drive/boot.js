@@ -8,9 +8,9 @@ function go() {
 }
 C = { names: [] }; // strangers' names already used
 let seen = 0; // crashes already counted
-function ended(title, r) { setTimeout(() => { panel(`<h1>${title}</h1><p>${mmss(r.t)} on the road, ${r.stat.pairs} pairs matched, ${r.stat.crashes} ${r.stat.crashes === 1 ? 'crash' : 'crashes'}.</p>${table()}`, 'Drive again', go, true); addSwitch(); }, window.SIM ? 0 : 900); }
+function ended(title, r) { setTimeout(() => { panel(`<h1>${title}</h1><p>${mmss(r.t)} on the road, ${r.stat.pairs} pairs matched, ${r.stat.crashes} ${r.stat.crashes === 1 ? 'crash' : 'crashes'}${r.stat.plowed ? `, ${r.stat.plowed} rammed` : ''}.</p>${table()}`, 'Drive again', go, true); addSwitch(); }, window.SIM ? 0 : 900); }
 function home() {
-  panel(`<h1>Steering test</h1><p>Match cards for fuel, ammo and repairs, and shoot zombies by clicking or tapping them. Clicking the road no longer moves the truck.</p><dl class="how"><dt>Keyboard</dt><dd>W and S, or the arrow keys</dd><dt>Touch screen</dt><dd>Swipe towards the lane you want</dd><dt>Arrows</dt><dd>Off unless you switch them on</dd></dl>`, 'Drive', go);
+  panel(`<h1>Steering test</h1><p>Match cards for fuel, ammo and repairs, and shoot zombies by clicking or tapping them. Clicking the road no longer moves the truck.</p><dl class="how"><dt>Keyboard</dt><dd>W and S, or the arrow keys</dd><dt>Touch screen</dt><dd>Swipe towards the lane you want</dd><dt>Cow catcher</dt><dd>Match the pair to ram the next two things in your way</dd></dl>`, 'Drive', go);
   addSwitch();
 }
 [-1, 1].forEach((d, i) => {
@@ -38,7 +38,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function boot(d) {
-  if (d?.v === 2) { counts = d.counts; set.arrows = d.set.arrows; } showArrows();
+  if (d?.v === 2) { counts = d.counts; Object.assign(set, d.set); } showArrows();
   if (d?.drive) { document.body.classList.remove('idle'); live = Drive; seen = d.drive.stat.crashes; Drive.restore(d.drive, r => ended('You made it', r), r => ended(`${r.why} gave out`, r)); mode = 'play'; pause(); } else home();
   new ResizeObserver(() => { if (live) Drive.layout(); }).observe($('stage')); requestAnimationFrame(frame);
 }

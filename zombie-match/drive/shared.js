@@ -70,6 +70,7 @@ Object.assign(ICON, {
   wheat: p => { p.r('#b98148', 7, 5, 2, 10); for (let i = 0; i < 4; i++) { p.r('#ffd34d', 4, 1 + i * 3, 3, 2); p.r('#ffd34d', 9, 1 + i * 3, 3, 2); } p.r('#ffe88a', 7, 0, 2, 4); },
   book: p => { p.r('#2f8f8b', 1, 3, 14, 11); p.r('#f7f1e1', 2, 2, 6, 10); p.r('#e9e0c8', 8, 2, 6, 10); p.r('#8b8578', 3, 4, 4, 1); p.r('#8b8578', 3, 6, 4, 1); p.r('#8b8578', 9, 4, 4, 1); p.r('#8b8578', 9, 6, 4, 1); },
   star: p => { p.disk('#e3b23c', 8, 8, 5); p.r('#ffd34d', 7, 1, 2, 14); p.r('#ffd34d', 1, 6, 14, 2); p.r('#ffd34d', 3, 12, 2, 2); p.r('#ffd34d', 11, 12, 2, 2); p.disk('#a86f10', 8, 8, 2); },
+  plow: p => { p.r('#5f6970', 2, 12, 12, 2); for (let i = 0; i < 6; i++) { p.r(i % 2 ? '#8b98a0' : '#d5dadb', 7 - i, 2 + i * 2, 2 + i * 2, 2); } p.r('#ff5a36', 7, 1, 2, 3); p.r('#5f6970', 7, 5, 2, 8); },
   bridge: p => { p.r('#8b98a0', 0, 9, 16, 3); p.r('#d9663f', 3, 2, 2, 13); p.r('#d9663f', 11, 2, 2, 13); for (let i = 0; i < 3; i++) { p.r('#d8d2c0', 5 + i, 4 + i * 2); p.r('#d8d2c0', 10 - i, 4 + i * 2); } }
 });
 const icons = {}; for (const k in ICON) icons[k] = sprite(16, 16, ICON[k]);
@@ -193,7 +194,8 @@ const SPECIAL = {
   welder: { name: 'Welder', for: 'health', yard: n => `worst fence section +${n(90)}`, road: n => `worst side +${n(40)}` },
   siren: { name: 'Siren', for: 'fuel', yard: n => `drives the zombies back ${n(30)}%`, road: n => `drives the horde back ${n(12)} m` },
   frost: { name: 'Cold snap', for: 'health', yard: n => `freezes the zombies for ${n(4)} seconds`, road: n => `freezes the horde for ${n(4)} seconds` },
-  clover: { name: 'Lucky clover', for: 'scrap', yard: n => `your streak jumps by ${n(2)}`, road: n => `your streak jumps by ${n(2)}` }
+  clover: { name: 'Lucky clover', for: 'scrap', yard: n => `your streak jumps by ${n(2)}`, road: n => `your streak jumps by ${n(2)}` },
+  plow: { name: 'Cow catcher', for: 'health', yard: () => '', road: () => 'rams the next 2 things in your way' } // STEERING TEST
 };
 const power = lv => n => Math.round(n * (lv > 1 ? 1.5 : 1)); // a second copy makes a card half as strong again
 // Put the packed cards into a list of plain ones. kindOf names a card's kind; the last card of a kind is never replaced
