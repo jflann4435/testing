@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Zombie Match: Steering test</title>
-<meta name="claude:search" content="A playable steering test for a pixel-art zombie driving and memory matching game. Match cards on the truck bed, click zombies to shoot, and steer with wireframe arrows by the hood. Switch between four arrow layouts, three sizes and three styles while driving, then compare crashes and stray clicks. Also: control prototype, UI wireframe, driving game.">
+<meta name="claude:search" content="A playable steering test for a pixel-art zombie driving and memory matching game. Match cards on the truck bed, tap or click zombies to shoot, and change lanes with W and S, the arrow keys, or a swipe on a touch screen. Small faint steering arrows beside the hood can be switched on. Also: control prototype, touch controls, driving game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -31,9 +31,7 @@
   <div id="panel"><div id="box" tabindex="-1"></div></div>
 </main>
 <footer id="lab" aria-label="Test controls">
-  <div class="set" id="gLayout" role="group" aria-label="Arrow layout"></div>
-  <div class="set" id="gSize" role="group" aria-label="Arrow size"></div>
-  <div class="set" id="gStyle" role="group" aria-label="Arrow style"></div>
+  <button class="switch" aria-pressed="false">Steering arrows: off</button>
   <button id="bs">Shoot <small>Space</small></button>
 </footer>
 <script src="people.js"></script>

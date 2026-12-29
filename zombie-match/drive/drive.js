@@ -428,14 +428,14 @@ function hud() {
 }
 
 // ---------- Input ----------
-field.addEventListener('pointerdown', e => {
-  if (live !== Drive || mode !== 'play' || e.button) return; const r = field.getBoundingClientRect(), x = (e.clientX - r.left) / S, y = (e.clientY - r.top) / S;
-  let best, near = 20; for (const z of G.z) if (z.hp) { const [a, b] = mid(z), d = Math.hypot(a - x, b - y) - (z.k === 'tank' ? 8 : 0); if (d < near) near = d, best = z; }
-  if (best) return shoot(best);
-  // STEERING TEST: a click on empty road no longer steers. It only leaves a puff, and is counted
-  const c = land ? y - C : x - C, to = G.lane + Math.sign(c); burst(x, y, ['#f6ead0', '#d8d2c0'], 5, .5);
-  if (Math.abs(c) > TW / 2) tally(to >= 0 && to <= 2 ? 'stray' : 'edge');
-});
+// STEERING TEST: aim finds the zombie under a point, strike shoots it. A click on empty road only leaves a puff, and is counted
+const local = (cx, cy) => { const r = field.getBoundingClientRect(); return [(cx - r.left) / S, (cy - r.top) / S]; };
+function aim(cx, cy) { const [x, y] = local(cx, cy); let best, near = 20; for (const z of G.z) if (z.hp) { const [a, b] = mid(z), d = Math.hypot(a - x, b - y) - (z.k === 'tank' ? 8 : 0); if (d < near) near = d, best = z; } return best; }
+function strike(cx, cy, z) {
+  if (z) return G.z.includes(z) && shoot(z); const [x, y] = local(cx, cy), c = land ? y - C : x - C, to = G.lane + Math.sign(c);
+  burst(x, y, ['#f6ead0', '#d8d2c0'], 5, .5); if (Math.abs(c) > TW / 2 && to >= 0 && to <= 2) tally('stray');
+}
+field.addEventListener('pointerdown', e => { if (live === Drive && mode === 'play' && !e.button) strike(e.clientX, e.clientY, aim(e.clientX, e.clientY)); });
 const press = (id, fn) => { $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); }); $(id).addEventListener('click', e => { if (e.detail === 0) fn(); }); };
 press('bs', () => shoot(target()));
 function key(e) {
@@ -454,8 +454,7 @@ function over(s) {
 }
 function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; fx = []; dust = 0; flash.fill(0); shake.fill(0); layout(); deal(); put('rl', c.label); mode = 'play'; banner(c.name, { fog: 'Fog: you cannot turn a card under it', swap: 'Two cards trade places after every match', roll: 'Sliding load: watch the cards move', infect: 'Clear green cards before they spread' }[c.twist] || 'Get everyone there'); }
 function restore(g, ok, bad) { G = g; done = ok; failed = bad; layout(); put('rl', G.label); }
-// STEERING TEST: where the truck is on screen, in CSS pixels, and whether a zombie is under a point
+// STEERING TEST: where the truck is on screen, in CSS pixels
 const geom = () => ({ land, w: W * S, h: H * S, nose: F * S, mid: C * S, cab: CAB * S, wide: TW * S, lane: LANE * S });
-const under = (px, py) => G.z.some(z => { if (!z.hp) return false; const [a, b] = mid(z); return Math.hypot(a - px / S, b - py / S) < 20; });
-return { geom, under, DRIVES, start, restore, update, draw, hud, layout, key, get G() { return G; }, bot: { flip, shoot, steer, target, held, left, TUNE, THINGS, ITEMS } };
+return { geom, aim, strike, DRIVES, start, restore, update, draw, hud, layout, key, get G() { return G; }, bot: { flip, shoot, steer, target, held, left, TUNE, THINGS, ITEMS } };
 })();
