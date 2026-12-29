@@ -59,8 +59,15 @@ header{display:flex;align-items:center;gap:4px 20px;padding:4px 12px;min-height:
 .land .sign{right:20px;width:250px}.land #s0{top:20px}.land #s1{bottom:20px}
 .port .sign{top:14px;width:calc(50% - 20px)}.port #s0{left:12px}.port #s1{right:12px}.port.forked #say{top:112px}
 
+/* Steering: fork signs are only signs, and the optional arrows are small and faint, one on each side of the hood */
+.sign{pointer-events:none}#bed,#bed .card,.arrow{touch-action:none}
+.arrow{position:absolute;z-index:3;padding:0;display:grid;place-items:center;background:#1d122166;border:3px solid #fff;color:#fff;opacity:.4}
+.arrow svg{width:74%;height:74%;transform:rotate(var(--turn,0deg));fill:none;stroke:currentColor;stroke-width:4;stroke-linejoin:miter}
+@media(hover:hover){.arrow:hover{background:#1d1221b0;opacity:1}}.arrow.hit{background:#fff;color:#1d1221;opacity:1}
+#wheel .switch[aria-pressed=true],#box .switch[aria-pressed=true]{background:var(--teal);color:#fff;box-shadow:inset 0 0 0 3px var(--bone)}
+
 footer{display:grid;justify-content:center;gap:6px;padding:6px 8px;flex:none}
-#tools{grid-template-columns:repeat(5,minmax(0,160px))}#wheel{grid-template-columns:repeat(3,minmax(0,230px))}
+#tools{grid-template-columns:repeat(5,minmax(0,160px))}#wheel{grid-template-columns:repeat(2,minmax(0,230px))}
 .tool{position:relative;display:grid;grid-template-columns:32px 1fr;align-items:center;gap:0 8px;background:var(--lift);height:56px;padding:4px 10px;text-align:left;line-height:.95}
 .tool img{width:32px;height:32px;image-rendering:pixelated;grid-row:span 2}
 .tool b{font-weight:400;font-size:23px;align-self:end}.tool small{font-size:20px;color:#d9c8b4;align-self:start}
@@ -141,3 +148,5 @@ dl{display:grid;grid-template-columns:1fr auto;gap:2px 16px;margin:0 0 16px}dd{m
 h1{font-size:38px;margin-bottom:4px}h2{font-size:23px;margin:10px 0 4px}#box{padding:12px 14px;font-size:19px}#box p{margin-bottom:8px}#box ul{gap:6px;margin-bottom:10px}#box li{grid-template-columns:26px 1fr}#box li img{width:26px;height:26px}#mapbox{font-size:15px}#mapbox small{font-size:14px}#opts{grid-template-columns:1fr}#mapbox .n{font-size:13px}#deal{grid-template-columns:1fr}#deal button{flex-direction:row;align-items:center;padding:8px}#deal img{width:48px;height:48px}#deck{grid-template-columns:1fr}#deck button{min-height:52px;font-size:20px}#deck img{width:36px;height:36px}#deal b{font-size:23px}#deal small,#deck small{font-size:17px}#box .mem p{font-size:20px}#count{font-size:18px}#folk small{font-size:15px}.opt{grid-template-columns:1fr 92px;grid-template-rows:auto}.take{padding:7px 10px;font-size:18px;gap:3px}.take b{font-size:22px}.scout{font-size:18px}#glass{font-size:18px}#legs{font-size:16px;margin-bottom:8px}#legs small{font-size:15px}#pick button{font-size:17px}#folk{grid-template-columns:repeat(3,1fr)}#folk button{font-size:19px;height:44px;gap:5px;padding:0 6px}#truck{grid-template-columns:1fr}.bars{font-size:17px}#load{font-size:22px;gap:4px 14px}.fates{grid-template-columns:1fr 1fr}#tale{gap:12px}#tale img{width:60px;height:76px;padding:4px}#tale p{font-size:20px}#choices button{font-size:21px;padding:7px 10px}#choices small{font-size:18px}#moves{font-size:22px}.c7{grid-template-columns:repeat(5,minmax(0,92px))}}
 @media(max-height:780px){#box{padding:12px 20px}h1{font-size:42px}#box ul{gap:4px;margin-bottom:8px}#box li img{width:26px;height:26px}}
 @media(prefers-reduced-motion:reduce){.card span{transition:none}.card.miss span,.res.bad,#rFuel.low{animation:none}}
+@media(max-height:480px){header{min-height:44px;padding:0 10px}.strip{padding-bottom:3px}#wheel{padding:4px}#wheel button{height:44px}}
+@media(max-width:620px){#wheel .switch{font-size:20px;padding:0 4px;white-space:nowrap}}

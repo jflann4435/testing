@@ -78,7 +78,8 @@ function prep(R, F, kind) {
   if (road) topUp(R); else if (F.fed !== R.at) { F.fed = R.at; const n = R.towns.filter(t => t.by).length; if (n) { const c = { scrap: n * (FIGHT.town.scrap + (R.lead === 'rosa' ? FIGHT.rosa : 0)), ammo: n * FIGHT.town.ammo }; T.scrap += c.scrap; T.ammo += c.ammo; F.sent = `The ${n === 1 ? 'town' : `${n} towns`} you hold on this road sent ${lootText(c)}.`; } if (a.last && !F.bottled) { F.bottled = 1; const b = T.fuel / FIGHT.bottles | 0; T.ammo += b; T.fuel = 0; F.sent = `${F.sent ? F.sent + ' ' : ''}This is the end of the road, so the spare fuel becomes ${b} fire bottles for ammo.`; } }
   if (T.ammo > FIGHT.carry + (road ? 0 : 20)) T.ammo = FIGHT.carry + (road ? 0 : 20);
   const how = road ? !G.taught?.drive && 'Match cards on the truck bed for fuel, ammo and repairs. Steer around the wrecks, shoot what you cannot avoid, and stay ahead of the horde.' : !G.taught?.yard && 'Match pairs for scrap, ammo and people. Tap the dead to shoot them, tap the fence to mend it, and build with the tools along the bottom. Every match hurts the boss.';
-  const lines = [road && (R.seen[R.at] ? `The road is ${DANGER[a.danger].toLowerCase()}.` : 'You have not scouted this road.'), !road && !first && F.hot && 'You are here, and so are they.', T.folk.length && !road && `${listOf(T.folk.map(p => p.n))} came in on the truck, and will help you hold it.`, !road && F.sent, F.arrived, how, F.fails && 'You have been here before, so the horde is a little thinner this time.'].filter(Boolean);
+  const steering = road && !G.taught?.steer && `${matchMedia('(pointer:coarse)').matches ? 'Swipe towards the lane you want.' : 'Steer with W and S, or the arrow keys.'} You can also switch on steering arrows, under the road. Match the cow catcher pair to ram the next two things in your way.`;
+  const lines = [road && (R.seen[R.at] ? `The road is ${DANGER[a.danger].toLowerCase()}.` : 'You have not scouted this road.'), !road && !first && F.hot && 'You are here, and so are they.', T.folk.length && !road && `${listOf(T.folk.map(p => p.n))} came in on the truck, and will help you hold it.`, !road && F.sent, F.arrived, how, steering, F.fails && 'You have been here before, so the horde is a little thinner this time.'].filter(Boolean);
   const mend = Math.min(...T.side) >= 100 ? 'whole' : T.scrap < FIGHT.patch.cost ? 'poor' : '', box = FIGHT.box;
   run(`${pic(R)}${bar(R)}<h1>${road ? `The drive to ${name}` : a.last ? `The last siege: ${name}` : `Hold ${name}`}</h1>${lines.map(t => `<p>${t}</p>`).join('')}${twistNote(a.twist)}${road ? sideBars(T) : ''}${loadRow(R)}${Object.keys(T.cards).length ? `<div id="deck">${Object.keys(T.cards).map(id => `<button disabled><img alt="" src="${cardFace(id, 'power')}"><span>${cardName(id)}<small>${(road ? SPECIAL[id].road : SPECIAL[id].yard)(power(T.cards[id]))}</small></span></button>`).join('')}</div>` : ''}
   <div class="pair">${road ? `<button data-do="mend" ${mend ? 'disabled' : ''}>Mend the truck<small>${mend === 'whole' ? 'Nothing to mend' : `${FIGHT.patch.cost} scrap: worst side +${FIGHT.patch.hp}%`}</small></button>` : ''}<button data-do="box" ${R.supplies ? '' : 'disabled'}>Open a box of supplies<small>1 supply: ${lootText(road ? box : { scrap: box.scrap, ammo: box.ammo })}</small></button></div>`,
@@ -105,11 +106,11 @@ function landmark(id) { // the picture from the road map, standing beside the fe
 }
 function startFight() {
   const R = G.now, F = R.fight, T = R.truck, kind = F.todo[0], a = about(R, kind), road = kind === 'drive', named = [R.lead, ...R.crew].map(fighter), skill = countSkills([...named, ...T.folk]), at = x => along2(x, a.x);
-  if (R.lead === 'priya') skill.spotter++; C = { names: T.folk.map(p => p.n) }; (G.taught ||= {})[kind] = 1; save();
+  if (R.lead === 'priya') skill.spotter++; C = { names: T.folk.map(p => p.n) }; (G.taught ||= {})[kind] = 1; const hint = road && !G.taught.steer; if (road) G.taught.steer = 1; save();
   const own = { scrap: T.scrap, ammo: T.ammo, fuel: T.fuel, side: T.side, met: G.met ||= ['walker'], ease: Math.min(FIGHT.ease[1], FIGHT.ease[0] * F.fails), pack: { ...T.cards }, skill, twist: a.twist, name: STOPS[R.at].n, label: `Stop ${R.path.length}/5` };
   const c = road ? { ...own, name: `To ${the(STOPS[R.at].n)}`, drive: 0, lvl: a.lvl, len: .92, forks: DRIVING[R.road].forks, look: DRIVING[R.road].look, perk: { lead: R.lead === 'hank' ? 10 : 0 }, crew: [...R.crew.map(fighter), ...T.folk] }
     : { ...own, yard: SIEGES[R.at].yard, prop: landmark(R.at), boss: SIEGES[R.at].boss, cyc: a.x < .8 ? 1 : a.x < 3.6 ? 2 : 3, gap: at(LADDER.gap), bossHp: at(LADDER.hp), timer: at(LADDER.timer), room: Math.max(named.length + T.folk.length + 3, Math.round(at(LADDER.room))), threat: a.danger, last: a.last ? 1 : 0, perk: {}, free: a.col ? 1 : 0, fence: R.lead === 'gus' && !R.path.slice(0, -1).some(isFight) ? 2 : 1, setup: R.lead === 'viv' ? FIGHT.setup : 0, crew: [...named, ...T.folk] };
-  const s = road ? Drive : Yard; resume(); show(s); s.start(c, won, lost);
+  const s = road ? Drive : Yard; resume(); show(s); s.start(c, won, lost); if (hint) steerHint();
 }
 const later = (fn, ms) => { const at = G.now; setTimeout(() => { if (G.now === at && mode === 'over' && live) fn(); }, window.SIM ? 0 : ms); };
 function won(r) {
@@ -128,7 +129,7 @@ function nextPart(F) { F.todo.shift(); F.fails = 0; F.hot = 1; save(); }
 // After a siege the strangers stay behind, and you keep one special card
 function settle(R, F, strangers, a) {
   const T = R.truck, n = strangers.length, some = lootText(a.loot), boxes = n >= FIGHT.settle && R.supplies < RULES.supplies.max + 3 ? 1 : 0; T.folk = []; R.supplies += boxes; if (a.last) return;
-  const offer = shuffle(Object.keys(SPECIAL).filter(id => (T.cards[id] || 0) < 2)).slice(0, 3);
+  const offer = shuffle(Object.keys(SPECIAL).filter(id => !SPECIAL[id].built && (T.cards[id] || 0) < 2)).slice(0, 3);
   F.spoil = { offer, text: [n && `${plural(n, 'stranger')} found you among the cards, and ${n === 1 ? 'settles' : 'settle'} in here.${boxes ? ' They fill a box of supplies for you.' : ''}`, some && `You also find ${some}.`].filter(Boolean).join(' ') };
 }
 const cardName = id => SPECIAL[id].name + (G.now.truck.cards[id] > 1 ? ' II' : '');
@@ -154,7 +155,7 @@ function skipFight(ok) {
 }
 // Extra buttons on the pause screen
 function pauseMenu() {
-  if (!live) return; alt('Leave this fight and prepare again', () => { mode = 'over'; document.body.classList.remove('hush'); play(); });
+  if (!live) return; if (live === Drive) arrowSwitch(); alt('Leave this fight and prepare again', () => { mode = 'over'; document.body.classList.remove('hush'); play(); });
   if (G.opts.show) { skipButtons(); const d = $('box').lastChild; [...d.children].forEach((b, i) => b.onclick = () => { mode = 'over'; document.body.classList.remove('hush'); skipFight(!i); play(); }); }
 }
 
