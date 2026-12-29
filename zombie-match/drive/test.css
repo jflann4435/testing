@@ -1,0 +1,29 @@
+/* The wireframe arrows. Everything else comes from the campaign's style.css */
+.arrow{position:absolute;z-index:3;padding:0;display:grid;place-items:center;touch-action:none;background:#1d122166;border:3px solid #fff;color:#fff}
+.arrow svg{width:74%;height:74%;max-width:64px;max-height:64px;transform:rotate(var(--turn,0deg));fill:none;stroke:currentColor;stroke-width:4;stroke-linejoin:miter}
+.arrow.off{opacity:.25}
+[data-look=solid] .arrow{background:var(--sun);border-color:#1d1221;color:#1d1221}
+[data-look=faint] .arrow:not(.off){opacity:.4}
+@media(hover:hover){.arrow:not(.off):hover{background:#1d1221b0}[data-look=solid] .arrow:not(.off):hover{background:#fff3a8}[data-look=faint] .arrow:not(.off):hover{opacity:1}}
+.arrow.hit,[data-look] .arrow.hit{background:#fff;color:#1d1221;opacity:1}
+.sign{pointer-events:none}
+#lab{display:flex;flex-wrap:wrap;gap:6px 18px;padding:6px 10px;align-items:center}
+.set{display:flex;gap:3px}
+.set button,#bs{background:var(--lift);height:44px;padding:0 13px;font-size:21px;line-height:1;white-space:nowrap}
+.set button[aria-pressed=true]{background:var(--teal);color:#fff;box-shadow:inset 0 0 0 3px var(--bone)}
+.set small,#bs small{font-size:18px;color:#d9c8b4;margin-inline-start:5px}
+#bs:active{background:var(--sun);color:#2b1d30}
+#plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+#plans button{background:#3a2840;padding:8px 10px 10px;text-align:left;font-size:20px;line-height:1.05;color:#d9c8b4}
+#plans button[aria-pressed=true]{background:#1f6668;box-shadow:inset 0 0 0 3px var(--sun);color:var(--bone)}
+#plans svg{display:block;width:100%;height:auto;margin-bottom:7px}#plans b{display:block;font-weight:400;font-size:26px;color:#fff}
+#tally{width:100%;border-collapse:collapse;margin:0 0 14px;font-size:21px;line-height:1.05}
+#tally th{font-weight:400;color:#d9c8b4;text-align:right;vertical-align:bottom;padding:4px 0 6px 12px}#tally td{text-align:right;padding:5px 0 5px 12px;border-top:2px solid var(--lift);font-variant-numeric:tabular-nums}
+#tally :is(th,td):first-child{text-align:left;padding-left:0}
+@media(max-width:620px){#lab{gap:4px;padding:4px;justify-content:center}.set{gap:2px}.set button,#bs{padding:0 10px;font-size:19px}.set small,#bs small{display:none}#gLayout{flex:1 0 100%}#gLayout button{flex:1}.set button{padding:0 8px}
+#plans{gap:6px}#plans button{font-size:16px;padding:6px}#plans b{font-size:21px}#tally{font-size:17px}#tally :is(th,td){padding-left:6px}}
+.idle :is(.arrow,#route,header){display:none}.idle #stage{background:#3a2840}
+#box.wide{width:min(960px,100%)}
+@media(min-width:760px){#plans{grid-template-columns:repeat(4,1fr)}}
+@media(max-height:480px){header{min-height:44px;padding:0 10px}.strip{padding-bottom:3px}.set{flex:none}#lab{flex-wrap:nowrap;overflow-x:auto;gap:6px;justify-content:flex-start;padding:4px}.set button,#bs{flex:none;padding:0 9px;font-size:19px}h1{font-size:30px;margin:0}#box{padding:8px 14px;font-size:18px}#box p{margin-bottom:6px}#plans{gap:6px;margin-bottom:6px}#plans button{font-size:16px;padding:5px}#plans b{font-size:19px}#plans svg{max-height:52px}#go{min-height:44px;font-size:24px}#box.wide #go{position:static}}
+@media(max-width:620px){#gLayout button{flex:1 1 auto;padding:0 4px;font-size:18px}}
