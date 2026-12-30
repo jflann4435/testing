@@ -264,7 +264,7 @@ kbd{font:inherit}
 
 <script id="engine">
 // ---------- RAID RULES: change these numbers to tune the raid ----------
-const R={hp:3,dawn:400,dawnStrike:260,
+const R={hp:4,dawn:400,dawnStrike:260,
   glimpseDark:6,glimpseLit:9,clearDark:3,clearLit:6,coneCos:.76, // guard sight, in tiles
   noiseDoor:3,noiseGravel:3,noiseDash:6,noiseDashGravel:8,noiseMoan:5,noiseGrab:4,noiseShout:9,noiseScream:9,noiseChicken:5,noiseClaw:4,noiseSmash:7,noiseBox:4,
   voiceRange:9,voiceNoise:6,voiceCd:12,mistCost:2,mistTurns:5,search:6,lamp:4,guardBlood:3,boxTurns:3,
@@ -281,8 +281,8 @@ const F={
   // ---------- the Lich's quiet master plan ----------
   works:{copy:6,ink:1,      // turns to copy somebody out, and souls for the ink
     infamy:1,mood:.2,       // infamy for each volume, and what being copied does to how somebody feels about you
-    write:60,every:2,above:.25,again:3, // turns to write the last page, turns between arrivals, how far down the page you are when they come through your own ceiling, and nights before you can try again
-    party:['watch','bow','watch','cleric','watch','knight','inquisitor','mage'],more:1,extra:['knight','cleric','soldier'],hearts:2,claim:6,reach:3,lull:5,pace:4,plead:4,quiet:6,cold:.2}, // who comes, how many more for each of your followers and what they are, their extra health, how many people ask for their page back, how near they must be, how long a good page stops everybody, how they walk (3 turns in 4), and how long somebody stands beside you before they take their page
+    write:60,every:1,above:.25,again:3, // turns to write the last page, turns between arrivals, how far down the page you are when they come through your own ceiling, and nights before you can try again
+    party:['watch','bow','watch','cleric','watch','knight','inquisitor','mage'],more:2,extra:['knight','cleric','soldier'],hearts:2,claim:6,reach:3,lull:5,pace:4,plead:4,quiet:6,cold:.2}, // who comes, how many more for each of your followers and what they are, their extra health, how many people ask for their page back, how near they must be, how long a good page stops everybody, how they walk (3 turns in 4), and how long somebody stands beside you before they take their page
   // ---------- how people feel about you: 0 is violently hostile, .5 is neutral, 1 is a thrall or a fledgling ----------
   mood:{plain:.5,hostile:.1,wary:.35,warm:.65, // where everybody starts, and where one answer turns into the next
     pushes:2,push:.03,      // pushes that a polite person needs, and what each one costs you
@@ -303,7 +303,7 @@ const F={
     // The dance: the turn it starts, how long it lasts, turns in a figure, how many of those the room looks round, and turns before the hunter cuts in.
     dance:{at:70,turns:54,figure:7,look:2,cut:12},
     // The accusation: who is with you to begin with (over half), what each charge costs you, and what owning up costs.
-    trial:{lead:1,charge:3,admit:2,deny:1}}, // how far each of them pays attention, extra for the bereaved, and how close the hunter keeps
+    trial:{lead:2,charge:4,admit:2,deny:1}}, // how far each of them pays attention, extra for the bereaved, and how close the hunter keeps
   // ---------- the Lich's loud master plan ----------
   army:{yards:3,infamy:3,  // graveyards to empty, and infamy for each step
     thin:1,eats:12,       // after the first step: souls missing from every sleeper, and how many dead share one soul a night
@@ -311,7 +311,7 @@ const F={
     answer:6,least:15,    // nights until the army calls after the fort, and the fewest dead you can march with
     front:7,per:12,most:16,hp:4, // the battle: how many of yours come at a time, one more for every so many dead, how many at most with the newly dead, and extra Unlife for you
     lawn:{follow:3,leave:9,defect:9,promise:3,truth:2,order:5,slack:6}, // your dead who go when somebody is let go, theirs who go with them, theirs who change sides, more of yours at a time for a promise, extra Unlife for the truth, more at a time for an order, and how many sit down instead
-    foes:42,line:11,every:2,mix:['soldier','bow','soldier','footman','soldier','cleric','footman','mage'], // theirs: how many in reserve, how many on the field, turns between arrivals, and who
+    foes:42,line:10,every:2,mix:['soldier','bow','soldier','footman','soldier','cleric','footman','mage'], // theirs: how many in reserve, how many on the field, turns between arrivals, and who
     pull:10,rout:6,recite:3}, // work to pull a standard down, how many run when one falls, and turns between a cleric's recitals
   marks:[{at:8,kind:'bow',pic:'bow',name:'Crossbows',say:'The Watch has been issued crossbows, on your account.'},{at:16,kind:'cleric',pic:'cleric',name:'Clerics',say:'The Church is sending clerics out with the patrols.'},{at:26,kind:'mage',guards:1,pic:'mage',name:'Mages',say:'A mage has joined the patrols, and so has one more guard.'}],
   // The strongest visitors who can come to your lair, by infamy: [from this much, strength 1 to 6].
@@ -932,7 +932,7 @@ const DECOR={you:[[1,1,'¥'],[1,5,'¥'],[7,5,'¥'],[4,5,'~']],in:[[1,1,'¥'],[7,
 const party=(n,me)=>[...RAIDERS[n-1],...(me==='lich'?F.lich.visit[n-1]:[])];
 const RAIDERS=[['farmer','farmer'],['watch','watch'],['watch','watch','bow'],['watch','watch','inquisitor','bow'],['knight','cleric','bow','mage','watch'],['knight','knight','inquisitor','bow','mage','cleric']],DISC=[0,1,1,2,3,3];
 const LAIR={biteEvery:8,wandEvery:4,boneEvery:14,petTurns:6,senseEvery:12,boredAfter:160,range:7};
-const homeHp=me=>me==='lich'?2:3; // extra Unlife on home soil
+const homeHp=()=>2; // extra Unlife on home soil
 function newLair(o){ // o: rooms (with grid x, y), walls, n, hp, blood, bones, me, perks
   const k=o.perks||{},m=Array.from({length:H},()=>Array(W).fill(' ')),n=Math.min(6,o.n);
   S={fallen:[],bound:[],sighted:[],beds:o.beds||0,turning:{},tough:!!o.tough,muffle:!!o.muffle,mode:'lair',gone:o.gone||[],heatKills:0,horrors:0,paper:null,me:o.me,turn:0,target:'lair',map:[],lamps:[],houses:[],p:{},hp:o.hp+homeHp(o.me),maxHp:maxHp(o.me)+homeHp(o.me),dawn:1e9,claw:(o.me==='lich'?R.boltDmg:1)+(k.spar?1:0),cloak:+k.cloak||0,bats:!!k.bats,vcd:k.echo&&o.me!=='lich'?R.voiceCd/2:R.voiceCd,
@@ -2081,13 +2081,13 @@ function accuse(){const b=S.ball,h=cutter(),T=F.ball.trial,room=S.guards.filter(
 function charge(){const t=S.ball.trial,k=t.asks[t.i],c=F.ball.trial.charge+(k==='victim'&&S.ball.cut==='kind'?1:0);t.with=Math.max(0,t.with-c);t.lost=c}
 // How well each of them answers each charge: what happened to somebody, who you are, and the marks.
 const WORTH={mayor:{victim:4,name:2,marks:1},cousin:{victim:1,name:4,marks:1},neighbor:{victim:4,name:2,marks:0},secret:{victim:1,name:2,marks:4},gift:{victim:2,name:3,marks:1},regent:{victim:1,name:2,marks:5}};
-function answers(){const t=S.ball.trial,k=t.asks[t.i],d=C.doom,m=ownMayor(),kin=kinsfolk().find(id=>id!==m),V=t.victim?full(person(t.victim)):'',has=q=>!t.used.includes(q),o=[],fit=q=>WORTH[q][k]>3?'This is their subject.':WORTH[q][k]>1?'They will do their best.':'It is not really their subject.';
-  if(d.vouch.includes('mayor')&&m&&has('mayor'))o.push(['mayor',`Look at ${full(person(m))}`,`The mayor signs the inquests. ${fit('mayor')}`]);
-  if(d.vouch.includes('cousin')&&kin&&has('cousin'))o.push(['cousin',`Look at ${full(person(kin))}`,`Your cousin remembers your childhood. ${fit('cousin')}`]);
-  if(d.vouch.includes('neighbor')&&has('neighbor'))o.push(['neighbor','Look at your neighbor from the barrow',`They have come as themselves, and won a prize for it. ${fit('neighbor')}`]);
-  if(d.vouch.includes('secret')&&has('secret'))o.push(['secret','Look at somebody important',`They know what you know, and they know a doctor. ${fit('secret')}`]);
-  if(d.vouch.includes('gift')&&has('gift'))o.push(['gift','Look up at the roof',`You paid for it. ${fit('gift')}`]);
-  if(S.ball.danced>=8&&has('regent'))o.push(['regent','Look at the Regent',`You danced. The Regent remembers that nobody else asked. ${fit('regent')}`]);
+function answers(){const t=S.ball.trial,k=t.asks[t.i],d=C.doom,m=ownMayor(),kin=kinsfolk().find(id=>id!==m),V=t.victim?full(person(t.victim)):'',has=q=>!t.used.includes(q),o=[];
+  if(d.vouch.includes('mayor')&&m&&has('mayor'))o.push(['mayor',`Look at ${full(person(m))}`,'The mayor signs the inquests.']);
+  if(d.vouch.includes('cousin')&&kin&&has('cousin'))o.push(['cousin',`Look at ${full(person(kin))}`,'Your cousin remembers your childhood. Neither of you was there.']);
+  if(d.vouch.includes('neighbor')&&has('neighbor'))o.push(['neighbor','Look at your neighbor from the barrow','They have come as themselves, and will swear that you were in all evening, whichever evening it was.']);
+  if(d.vouch.includes('secret')&&has('secret'))o.push(['secret','Look at somebody important','They know what you know, and they know a doctor.']);
+  if(d.vouch.includes('gift')&&has('gift'))o.push(['gift','Look up at the roof','You paid for it. It has your name on it.']);
+  if(S.ball.danced>=8&&has('regent'))o.push(['regent','Look at the Regent','You danced. It is the Regent\'s own neck, when you think about it.']);
   o.push(['admit',k==='victim'?`Say what you did to ${V}`:k==='name'?'Say that you made it up':'Say whose teeth they are','Some of them will leave you over it. You will have said it out loud.']);o.push(['deny','Say nothing, and look hurt','One more person will look at their shoes.']);return o}
 const SPEAKS={mayor:{victim:'"I held the inquest myself," says the mayor, looking at nothing. "It was a very steep hill."',name:'"Pillar of the community," says the mayor. "I wrote it down." There is a murmur, because it has been written down.',marks:'"Marks," says the mayor, "are a matter for the parish." Nobody is sure what that means, including the mayor.'},
   cousin:{victim:'"One of US?" says your cousin. "We faint at pigeons." It is loyal, but it is not an alibi.',name:'"I pushed them in the duck pond when they were six," says your cousin, and you both remember it.',marks:'"It runs in the family," says your cousin, and then thinks about it, and stops.'},
@@ -2536,7 +2536,7 @@ const DOOMMAIL={...WORKSMAIL,...ARMYMAIL,...FAMILYMAIL,
   broken:{letter:['A white flag, on a rake','"We have talked it over, and we would like to stop."','The siege has failed, and nobody will try it again. When all three lights are out, what is left is Lower Mudwick, where every person who can hold a lantern is awake and standing beside a lamp. Look for the Last Night in the valley, and take whoever you trust.']}};
 
 // ---------- LAIR RULES ----------
-const maxHp=me=>me==='lich'?4:R.hp; // the Lich is slower but tougher
+const maxHp=me=>me==='lich'?4:R.hp;
 const L={upkeep:3,lichUpkeep:1,cap:12,larder:10,start:{blood:6,coin:6,supply:3},thralls:2,greater:3,restFor:2,thrallUpkeep:0,broodUpkeep:1,healCost:3,visitAt:10,trapStops:1,bribe:4,lieLow:4};
 // cost: c coin, s supplies, b blood. Costs and effects are easy to change here.
 const ROOMS={
@@ -2563,7 +2563,7 @@ const roomOf=(k,me=C?.me)=>me==='lich'?{...ROOMS[k],...LICH[k]}:ROOMS[k],roomNam
 const drink=n=>C.me!=='lich'?'blood':n===1?'soul':'souls',upkeep=()=>Math.max(0,(C.me==='lich'?L.lichUpkeep:L.upkeep)+C.brood.length*L.broodUpkeep+hostEats()-knack('food'));
 let C; // the campaign, plain JSON
 const crand=()=>{C.seed=(Math.imul(C.seed,1664525)+1013904223)>>>0;return rng(C.seed)()};
-function newCampaign(seed,me='vampire'){S=null;C={v:13,powers:[],study:0,gear:{you:[],mate:null},shamblers:[],tales:{},doom:newDoom(),said:{},house:newHouse(),valley:0,sites:null,secrets:[],spent:[],march:null,plans:null,folk:[],ways:{quiet:0,bodies:0,loud:0},rival:null,rivals:[],rivalDue:0,mail:[],band:null,lost:[],lairs:[],hiding:false,infamy:0,throne:0,closed:false,wrongs:{},hunter:null,heir:null,endings:[],led:false,me,thralls:[],brood:[],turning:{},made:false,known:{},dead:{},papers:[],crew:[],walls:{},bones:me==='lich'?2:0,pending:0,seed:seed>>>0,night:1,hp:maxHp(me),...L.start,treasure:[],...(me==='lich'?{blood:9}:{}),rooms:startRooms(),suspicion:0,built:false,places:{},over:null,history:[]};
+function newCampaign(seed,me='vampire'){S=null;C={v:13,hardy:1,powers:[],study:0,gear:{you:[],mate:null},shamblers:[],tales:{},doom:newDoom(),said:{},house:newHouse(),valley:0,sites:null,secrets:[],spent:[],march:null,plans:null,folk:[],ways:{quiet:0,bodies:0,loud:0},rival:null,rivals:[],rivalDue:0,mail:[],band:null,lost:[],lairs:[],hiding:false,infamy:0,throne:0,closed:false,wrongs:{},hunter:null,heir:null,endings:[],led:false,me,thralls:[],brood:[],turning:{},made:false,known:{},dead:{},papers:[],crew:[],walls:{},bones:me==='lich'?2:0,pending:0,seed:seed>>>0,night:1,hp:maxHp(me),...L.start,treasure:[],...(me==='lich'?{blood:9}:{}),rooms:startRooms(),suspicion:0,built:false,places:{},over:null,history:[]};
   for(const k in TARGETS)C.places[k]={seed:Math.floor(crand()*4294967296),alert:0,prey:{},loot:{},garlic:{}};valleyStart();return C}
 // Two more places, whose people have no family in the village, and two factions who have not heard of you.
 function valleyStart(){const plan=()=>({step:0,push:0,due:0,moved:0,tax:0,why:''});plotSites();C.plans={church:plan(),crown:plan()}}
@@ -2653,6 +2653,7 @@ function addConsequences(d){const c=C=d.C;S=d.S||null;c.v=d.v=7;Object.assign(c,
   c.infamy=c.history.reduce((n,h)=>n+Math.floor((h.heat||0)/3),0)+Object.keys(c.dead).length*F.death;if(c.rooms.some(r=>r.k==='throne')){c.throne=c.night;c.infamy+=F.throne}
   if(S)S.sighted=S.sighted||[];return d}
 // Saves from earlier versions: 3 had a line of rooms, 4 had no people.
+const hardy=c=>{if(c&&!c.hardy){if(c.me!=='lich'&&c.hp>0)c.hp=Math.min(maxHp(c.me),c.hp+1);c.hardy=1}};
 function upgradeSave(d){return addPowers(d.v===12?d:addNight(d.v===11?d:addHousehold(d.v===10?d:addValley(d.v===9?d:toNine(d)))))}
 // Version 12 had no powers.
 function addPowers(d){const c=C=d.C;c.v=d.v=13;Object.assign(c,{powers:[],study:0,gear:{you:[],mate:null},shamblers:[],tales:{}});S=d.S||null;return d}
@@ -3707,7 +3708,7 @@ const flag=()=>{try{testing?localStorage.setItem(KEYNAME+'-testing','1'):localSt
 function startTesting(){if(testing)return;save();mine=JSON.stringify(state());testing=true;flag()}
 function calmUi(){mode=null;undo='';note='';aim=null;dash=false;tab='hill';sel=1;info=false;told=''}
 function stopTesting(){let d=mine;try{d=localStorage.getItem(KEYNAME)||mine}catch{}calmUi();testing=false;flag();show(null);load(JSON.parse(d))}
-function load(d){if(d.v<12)d=upgradeSave(d);({C,S,view,report,plan}=d);if(view==='raid'&&!S)view='lair';if(S?.ball)S.ball={danced:0,with:false,cut:'',trial:null,...S.ball};card=d.card||null;ui();show(card)}
+function load(d){if(d.v<12)d=upgradeSave(d);({C,S,view,report,plan}=d);hardy(C);if(view==='raid'&&!S)view='lair';if(S?.ball)S.ball={danced:0,with:false,cut:'',trial:null,...S.ball};card=d.card||null;ui();show(card)}
 const TOOLS=()=>{const list=C.picked||C.history.length?triggersNow():[],pick=(k,o,t)=>`<button id="${t}-${k}" data-${t}="${k}">${o.name}<small>${o.does}</small></button>`,own=mine&&JSON.parse(mine).C;kin=kin||C.me;
   const starts=`<h3>Start at a stage</h3><p>What a reasonable player might have by then. Each stage always has the same village, so you can compare tries.</p><div class="which" role="group" aria-label="Which monster">${['vampire','lich'].map(m=>`<button id="as-${m}" data-as="${m}" aria-pressed="${kin===m}">${px(m)} ${cap(m)}</button>`).join('')}</div><div class="pick two-up">${Object.entries(STAGES).filter(([,o])=>!(o.vampire===1&&kin!=='vampire')&&!(o.lich===1&&kin!=='lich')).map(([k,o])=>pick(k,o,'stage')).join('')}</div>`,events=list.length?`<h3>Make something happen</h3><p>${testing?'These change the test game you are in.':'These make a copy of your game and change the copy.'}${view==='lair'?' More of them appear here during a raid or a defense.':''}</p><div class="pick two-up">${list.map(([k,o])=>pick(k,o,'do')).join('')}</div>`:'';
   return`<h2>Testing</h2>${told?`<p class="told" role="status">${esc(told)}</p>`:''}<p>${testing?`This is a test game. Your own game is safe${own?`, on night ${own.night},`:''} and waits until you go back to it.`:'Everything here happens in a separate test game. Your own game is put away safely until you go back to it.'}</p>${testing?'<button id="mygame">Back to my own game</button>':''}
@@ -3915,7 +3916,7 @@ const boot=d=>{let s=d&&d.C?d:null;if(s)testing=!!d.testing,mine=d.mine||'';else
   if(!s&&testing)try{s=JSON.parse(localStorage.getItem(KEYNAME+'-test'))}catch{}
   if(!s)try{s=JSON.parse([KEYNAME,...OLDKEYS].map(k=>localStorage.getItem(k)).find(Boolean)||null)}catch{}
   if(s&&(s.v>=3&&s.v<13)&&s.C?.rooms)try{s=upgradeSave(s)}catch{s=null}
-  if(s&&s.v===13&&s.C&&s.C.places){({C,S,view,report,plan}=s);if(view==='raid'&&!S)view='lair';if(S?.ball)S.ball={danced:0,with:false,cut:'',trial:null,...S.ball};card=s.card||null;ui();show(card)}else{newCampaign(Math.random()*4294967296);ui();show('intro')}};
+  if(s&&s.v===13&&s.C&&s.C.places){({C,S,view,report,plan}=s);hardy(C);if(view==='raid'&&!S)view='lair';if(S?.ball)S.ball={danced:0,with:false,cut:'',trial:null,...S.ball};card=s.card||null;ui();show(card)}else{newCampaign(Math.random()*4294967296);ui();show('intro')}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...state(),testing,mine}));hot?.ready?hot.ready(boot):boot(hot?.data??{});
 
 }</script></body></html>
