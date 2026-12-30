@@ -248,6 +248,7 @@ textarea{font:inherit;color:inherit;background:var(--deep);border:1px solid var(
 <main id="main" tabindex="-1"><p class="boot">Warming the slab…</p></main>
 <div id="modal"></div>
 <p id="say" aria-live="polite"></p>
+<script src="../../feedback.js"></script>
 <script>
 const M_story = (() => {
 // The people and the ending: clients and their jobs, and the march on the Capital. Words and numbers only, no logic.
@@ -2078,7 +2079,7 @@ const testingHtml = () => `<div class="in"><h2>Testing</h2><p>Each scenario star
   <div class="lengths">${Object.entries(SCENARIOS).map(([id, x]) => btn('scenario', `<b>${x.name}</b><small>${x.look}</small>`, { data: `data-v="${id}"`, id: `scene-${id}` })).join('')}</div>
   <h3>Change the game you’re in</h3><p class="soft small">These are recorded in the playtest notes.</p><div class="team">${Object.entries(TWEAKS).map(([id, x]) => btn('tweak', x.name, { data: `data-v="${id}"`, id: `tweak-${id}` })).join('')}</div>
   <label for="remarks"><h3>What did you notice?</h3></label><textarea id="remarks" rows="4" placeholder="Anything confusing, unfair, dull or delightful">${esc(remarks)}</textarea>
-  <div class="acts">${btn('copy', 'Copy playtest notes', { cls: 'go', id: 'copy3' })}${S.test ? btn('leavetest', 'Back to my game', { id: 'leavetest2' }) : ''}${btn('close', 'Close', { id: 'close' })}</div></div>`;
+  <div class="acts">${btn('feedback', 'Send feedback', { cls: 'go', id: 'copy3' })}${S.test ? btn('leavetest', 'Back to my game', { id: 'leavetest2' }) : ''}${btn('close', 'Close', { id: 'close' })}</div></div>`;
 function reportHtml(r) {
   const M = r.mission, c = r.chance, seg = [['critical', c / 5], ['success', c * 0.8], ['failure', (100 - c) * 0.7], ['disaster', (100 - c) * 0.3]];
   const line = f => {
@@ -2126,7 +2127,7 @@ function worldHtml() {
   return `${theater('capital', actor(m, 'grow'), 'dawn')}<div class="in"><h2>The world is yours</h2><p>The sun comes up over the Capital, and then, a little later, over ${esc(S.crowned)}. One by one the countries telephone. They are all very sorry, and they’d like to know where to send the flowers.</p>
     <ul class="story">${story.map(x => `<li>${x}</li>`).join('')}</ul>
     ${S.decree ? `<p class="decree"><b>Your first decree:</b> ${S.decree}.</p>` : `<h3>Your first decree</h3><div class="lengths">${DECREES.map((x, i) => btn('decree', x, { data: `data-v="${i}"`, id: `decree-${i}` })).join('')}</div>`}
-    <p class="soft">Playtesting? Copy the notes and send them to whoever gave you the game.</p><div class="team">${btn('restart', 'New game', { cls: S.decree ? 'go' : '', id: 'again' })}${btn('copy', 'Copy playtest notes', { id: 'copy2' })}${S.test ? btn('scenario', 'Start the test over', { data: `data-v="${S.test}"`, id: 'retest' }) + btn('leavetest', 'Back to my game', { id: 'leavetest3' }) : ''}</div></div>`;
+    <p class="soft">Playtesting? Tell us how it went. Your feedback shapes the next version.</p><div class="team">${btn('restart', 'New game', { cls: S.decree ? 'go' : '', id: 'again' })}${btn('feedback', 'Send feedback', { id: 'copy2' })}${S.test ? btn('scenario', 'Start the test over', { data: `data-v="${S.test}"`, id: 'retest' }) + btn('leavetest', 'Back to my game', { id: 'leavetest3' }) : ''}</div></div>`;
 }
 // Big moments wait their turn: the march, then a first Kaiju, then whatever is at the door.
 function nextScene() {
@@ -2143,7 +2144,7 @@ function endHtml() {
   return `<div class="top">${m ? figure(m) : monsterSvg({}, { label: 'Empty outline' })}</div><div class="in"><h2>${win ? S.goal === 14 ? 'The world is next' : 'The city is yours' : 'They found the lab'}</h2>
     <p>${win ? `${cap(COUNT[S.goal])} districts surrendered by night ${S.night}. They have learned to appreciate your genius.` : `Torches, floodlights and a warrant on night ${S.night}. ${E.surrendered(S)} of ${COUNT[S.goal]} districts had surrendered.`}</p>
     <ul class="facts"><li><span>Missions sent, average chance</span><b>${t.chances.length}, ${avg}%</b></li><li><span>Mixes made, wasted</span><b>${t.mixes}, ${t.waste}</b></li><li><span>Mixtures discovered</span><b>${Object.keys(S.grimoire).length} of ${Object.values(E.KINDS).filter(k => k.type !== 'base' && (S.occult || !k.principles.includes('void')) && (S.star || !k.principles.includes('star'))).length}</b></li><li><span>Monsters lost</span><b>${t.lost}</b></li></ul>
-    ${win && S.goal > E.WIN_DISTRICTS ? '<p>The Capital is still standing, though. Only something the size of a Kaiju could change that.</p>' : ''}<p class="soft">Playtesting? Copy the notes and send them to whoever gave you the game.</p>${win && next ? `<p><b>Or keep going for ${COUNT[next]}.</b> Your loyal districts will hide you: discovery −40.</p>` : ''}<div class="team">${win && next ? btn('playon', `Go for ${COUNT[next]}`, { cls: 'go', id: 'playon' }) : win ? btn('stayon', 'Stay, and aim for the Capital', { cls: 'go', id: 'stayon' }) : ''}${btn('restart', 'New game', { cls: win ? '' : 'go', id: 'again' })}${btn('copy', 'Copy playtest notes', { id: 'copy2' })}${S.test ? btn('scenario', 'Start the test over', { data: `data-v="${S.test}"`, id: 'retest' }) + btn('leavetest', 'Back to my game', { id: 'leavetest3' }) : ''}</div></div>`;
+    ${win && S.goal > E.WIN_DISTRICTS ? '<p>The Capital is still standing, though. Only something the size of a Kaiju could change that.</p>' : ''}<p class="soft">Playtesting? Tell us how it went. Your feedback shapes the next version.</p>${win && next ? `<p><b>Or keep going for ${COUNT[next]}.</b> Your loyal districts will hide you: discovery −40.</p>` : ''}<div class="team">${win && next ? btn('playon', `Go for ${COUNT[next]}`, { cls: 'go', id: 'playon' }) : win ? btn('stayon', 'Stay, and aim for the Capital', { cls: 'go', id: 'stayon' }) : ''}${btn('restart', 'New game', { cls: win ? '' : 'go', id: 'again' })}${btn('feedback', 'Send feedback', { id: 'copy2' })}${S.test ? btn('scenario', 'Start the test over', { data: `data-v="${S.test}"`, id: 'retest' }) + btn('leavetest', 'Back to my game', { id: 'leavetest3' }) : ''}</div></div>`;
 }
 function notes() {
   const t = S.tally;
@@ -2163,7 +2164,7 @@ function draw() {
   const focus = document.activeElement?.id;
   const strip = document.querySelector('.vials')?.scrollLeft || 0, pan = document.querySelector('.mapbox')?.scrollLeft;
   $('top').innerHTML = top();
-  $('main').innerHTML = banner() + { lab, city, supplies, grimoire }[U.tab]() + `<div class="foot">${btn('how', 'How it works', { id: 'how2' })}${btn('copy', 'Copy playtest notes', { id: 'copy' })}${btn('restart', 'New game', { id: 'restart' })}<span class="soft small">The game saves in this browser as you play.</span></div>`;
+  $('main').innerHTML = banner() + { lab, city, supplies, grimoire }[U.tab]() + `<div class="foot">${btn('how', 'How it works', { id: 'how2' })}${btn('feedback', 'Send feedback', { id: 'copy' })}${btn('restart', 'New game', { id: 'restart' })}<span class="soft small">The game saves in this browser as you play.</span></div>`;
   if (strip && U.tab === 'lab') document.querySelector('.vials').scrollLeft = strip;
   const box = document.querySelector('.mapbox');   // on a phone the map scrolls sideways
   if (box) box.scrollLeft = pan ?? box.scrollWidth * 0.12;
@@ -2329,6 +2330,7 @@ const act = {
   buypart(v) { if (E.buyPart(S, v)) say(`Bought a plain ${v}`, true); },
   upgrade(v) { if (E.buyUpgrade(S, v)) say(`${E.UPGRADES[v].name} installed. ${E.UPGRADES[v].text}`, true); },
   cell(v) { U.cell = v; },
+  feedback() { window.Playtest.open(); return true; },
   copy() {
     const b = $('copy3') || $('copy2') || $('copy'), text = notes();
     const done = ok => { if (b) b.textContent = ok ? 'Copied' : 'Copy was blocked'; if (ok) $('notesbox')?.remove(); else showNotes(b, text); };
@@ -2383,6 +2385,7 @@ function start(data) {
   if (fresh) overlay(WELCOME(), 'Welcome');
   if (S.over) overlay(endHtml(), 'End of the game');
 }
+window.PLAYTEST = { game: 'Monster Maker', build: '3', notes };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 if (hot?.ready) hot.ready(start); else start(hot?.data);
