@@ -143,7 +143,7 @@ function lost(r) {
   const more = Math.min(FIGHT.ease[1], FIGHT.ease[0] * F.fails) > was, cost = R.lead === 'mara' && !R.patched ? 'Mara can patch everybody up, once' : R.supplies >= RULES.rough ? `Costs ${RULES.rough} supplies` : R.crew.length ? 'You cannot cover it, so you may lose somebody' : 'You have nothing left to lose';
   later(() => {
     show(null); panel(`<h1>${road ? 'Wrecked' : 'Breach'}</h1><p>${road ? `${r.why} gave out ${r.far}% of the way there.` : `The ${r.side} fence came down after ${mmss(r.t)}, during ${r.phase === 'Boss' ? 'the boss fight' : 'the ' + r.phase.toLowerCase()}.`}</p><p>You matched ${plural(r.stat.pairs, 'pair')} with ${r.stat.tries ? Math.round(r.stat.pairs / r.stat.tries * 100) : 0}% accuracy. You can go again with everything you had, and ${more ? 'the horde will be a little thinner' : 'the horde will stay as thin as it was'}. Winning now still costs 1 supply for repairs.</p>`, 'Try this again', startFight);
-    const b = alt('', () => { F.rough = true; nextPart(F); play(); }); b.innerHTML = `${road ? 'Limp there on foot' : 'Fall back, and creep in at dawn'}<small>${cost}</small>`; b.classList.add('two'); alt('Prepare first', play);
+    const b = alt('', () => { F.rough = true; nextPart(F); play(); }); b.innerHTML = `${road ? 'Limp there on foot' : 'Fall back, and creep in at dawn'}<small>${cost}</small>`; b.classList.add('two'); alt('Prepare first', play); feedbackButton();
   }, 900);
 }
 // A fight that was skipped for testing gives about what a real one does
@@ -155,7 +155,7 @@ function skipFight(ok) {
 }
 // Extra buttons on the pause screen
 function pauseMenu() {
-  if (!live) return; if (live === Drive) arrowSwitch(); alt('Leave this fight and prepare again', () => { mode = 'over'; document.body.classList.remove('hush'); play(); });
+  feedbackButton(); if (!live) return; if (live === Drive) arrowSwitch(); alt('Leave this fight and prepare again', () => { mode = 'over'; document.body.classList.remove('hush'); play(); });
   if (G.opts.show) { skipButtons(); const d = $('box').lastChild; [...d.children].forEach((b, i) => b.onclick = () => { mode = 'over'; document.body.classList.remove('hush'); skipFight(!i); play(); }); }
 }
 

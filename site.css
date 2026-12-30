@@ -1,4 +1,4 @@
-/* Shared by the front page and the three game pages. Each body class sets one game's colors and lettering. */
+/* Shared by the front page and the four game pages. Each body class sets one game's colors and lettering. */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font:400 1.125rem/1.6 var(--body);background:var(--bg);color:var(--ink);
@@ -11,25 +11,30 @@ h1,h2,h3,p,ul,ol,figure{margin:0}
 .grave{--bg:#4a0f1c;--ink:#fff4da;--soft:#f3cbb9;--act:#ffc73a;--act-ink:#1d120c;--deep:#33090f;--sign:Ribeye,Georgia,serif}
 .monster{--bg:#1f222d;--ink:#f1e9d6;--soft:#c3c6cf;--act:#f0bf55;--act-ink:#1b1a24;--deep:#15171f;--sign:"Grenze Gotisch",Georgia,serif;--body:Grenze,Georgia,serif}
 .zombie{--bg:#2b1d30;--ink:#f6ead0;--soft:#d3c3d2;--act:#ff5a36;--act-ink:#1d0f12;--deep:#1e1322;--sign:"Jersey 10",ui-monospace,monospace}
+.banner{--bg:#1f1a29;--ink:#f7f6f1;--soft:#c9c4d2;--act:#e8b734;--act-ink:#1f1a29;--deep:#15111d;--sign:"Grenze Gotisch",Georgia,serif;--body:"Alegreya Sans",Cabin,sans-serif}
 
-.monster{font-size:1.25rem}
+.monster,.banner{font-size:1.25rem}
 
-/* Front page: three posters side by side, each drawn by its own game */
+/* Front page: four posters side by side, or two by two on a narrower screen, each drawn by its own game */
 .front{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;--focus:#1b1a24}
 .front header{padding:1.5rem clamp(1.25rem,3vw,2.5rem);display:flex;flex-wrap:wrap;gap:.25rem 2.5rem;align-items:baseline}
 .front h1{font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.2;font-weight:700}
 .front header p{max-width:60ch}
-.posters{flex:1;display:grid;grid-template-columns:repeat(3,1fr)}
+.posters{flex:1;display:grid;grid-template-columns:repeat(4,1fr)}
 .poster{--focus:#fff;background:var(--bg);color:var(--ink);text-decoration:none;display:flex;flex-direction:column;font-family:var(--body)}
 .poster:focus-visible{outline-offset:-6px}
 .poster .art{flex:1 1 26rem;min-height:20rem;position:relative;overflow:hidden}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .poster.grave img{object-position:50% 0}
-.poster .words{padding:1.5rem clamp(1.25rem,3vw,2.5rem) 2.25rem;display:grid;gap:.6rem;justify-items:start;min-height:18.5rem;align-content:start}
-.poster h2{font:400 clamp(1.9rem,3.3vw,3.4rem)/1.05 var(--sign)}
+.poster.banner img{object-position:50% 70%}
+.poster .words{padding:1.5rem clamp(1.25rem,2.2vw,2.5rem) 2.25rem;display:grid;gap:.6rem;justify-items:start;min-height:18.5rem;align-content:start}
+.poster h2{font:400 clamp(2.1rem,3.3vw,3.4rem)/1.05 var(--sign)}
 .poster .words p{max-width:42ch;margin-bottom:.6rem}
 .poster .button{margin-top:auto}
-@media (min-width:52.01rem){.poster .words{align-content:stretch;grid-template-rows:auto 1fr auto}.poster h2{white-space:nowrap}}
+@media (min-width:52.01rem){.poster .words{align-content:stretch;grid-template-rows:auto 1fr auto}}
+/* Four across: every name is two words, so each takes two lines and they line up */
+@media (min-width:64.01rem){.poster h2{width:min-content}}
+@media (min-width:52.01rem) and (max-width:64rem){.posters{grid-template-columns:1fr 1fr}.poster h2{font-size:3rem}}
 
 .button{display:inline-block;background:var(--act);color:var(--act-ink);font-weight:700;font-size:1.125rem;line-height:1.2;text-decoration:none;padding:.9rem 1.5rem;border-radius:3px}
 .button:hover,.poster:hover .button{background:color-mix(in srgb,var(--act) 82%,#fff)}

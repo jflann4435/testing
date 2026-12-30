@@ -45,4 +45,5 @@ const table = () => {
 };
 const plowText = () => `Cow catcher card: ${set.plow ? 'on' : 'off'}`;
 const addSwitch = () => { const p = alt(plowText(), () => { set.plow = !set.plow; p.textContent = plowText(); }); const b = alt('', () => {}); b.classList.add('switch'); setArrows(set.arrows); };
-function pauseMenu() { $('box').querySelector('p').insertAdjacentHTML('afterend', table()); $('box').classList.add('wide'); addSwitch(); alt('Start a new drive', go); }
+function pauseMenu() { $('box').querySelector('p').insertAdjacentHTML('afterend', table()); $('box').classList.add('wide'); addSwitch(); alt('Start a new drive', go); feedbackButton(); }
+function feedbackButton() { alt('Send feedback', () => window.Playtest.open()); }

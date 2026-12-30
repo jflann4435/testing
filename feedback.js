@@ -19,7 +19,7 @@
 #playtest textarea,#playtest input[type=text]{display:block;width:100%;margin:0 0 14px;padding:9px 10px;border:1px solid #868a99;border-radius:6px;background:#fff;color:#1c1d22;font-size:16px;line-height:1.4}
 #playtest fieldset{border:0;margin:0 0 14px;padding:0;min-width:0}#playtest fieldset label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 18px 0 0;font-weight:400}
 #playtest input[type=radio]{width:18px;height:18px;margin:0;accent-color:#2447b8}
-#playtest details{margin:0 0 14px}#playtest summary{cursor:pointer;min-height:32px;font-size:15px}#playtest pre{margin:6px 0 0;padding:10px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f1f5;color:#1c1d22;font:13px/1.45 ui-monospace,monospace;border-radius:6px}
+#playtest details{margin:0 0 14px;padding:0;border:0;background:none;box-shadow:none;color:#1c1d22}#playtest summary{cursor:pointer;min-height:32px;padding:0;background:none;color:#1c1d22;font-size:15px}#playtest pre{margin:6px 0 0;padding:10px;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f1f5;color:#1c1d22;font:13px/1.45 ui-monospace,monospace;border-radius:6px}
 #playtest .row{display:flex;flex-wrap:wrap;gap:10px}#playtest button{min-height:44px;margin:0;padding:8px 18px;border:1px solid #868a99;border-radius:6px;background:#fff;color:#1c1d22;font-size:16px;font-weight:600;cursor:pointer;box-shadow:none}
 #playtest button.main{background:#2447b8;border-color:#2447b8;color:#fff}#playtest button:disabled{opacity:.6;cursor:default}
 #playtest :focus-visible{outline:3px solid #2447b8;outline-offset:2px}#playtest [hidden]{display:none!important}`;

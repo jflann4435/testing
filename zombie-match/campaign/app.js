@@ -47,6 +47,7 @@ const card = id => {
     auto: () => { autoplay(G, next()); G.last = null; lab(); }, rest: () => { while (!allDone(G)) autoplay(G, next()); home(); }, quit: () => { G.now = null; home(); },
     wipe: (_, b) => { if (b.dataset.sure) { const o = G.opts; G = newGame(); G.opts = o; home(); } else { b.dataset.sure = 1; b.textContent = 'Really erase every road?'; } }
   }, 'home');
+  feedbackButton();
 }
 const next = () => ROAD_IDS.find(r => isOpen(G, r) && !isDone(G, r));
 function lab() { const y = $('panel').scrollTop; home(); $('lab').open = true; $('panel').scrollTop = y; }
@@ -117,7 +118,7 @@ function end() {
   run(`${pic(R)}${bar(R)}<h1>${ENDS[D.gives][R.end][0]}</h1><p>${s.after}</p>
   <div class="facts2"><div><b>${num(R.towns.length, 'new town')}</b>${listOf(R.towns.map(t => the(t.n))).replace(/^./, c => c.toUpperCase()) || 'Nobody stayed anywhere'}</div><div><b>Left behind</b>${left.map(p => `${PEOPLE[p].n}, ${R.left[p].replace(/^The /, 'the ')}`).join('; ') || 'Nobody'}</div><div><b>Lost</b>${names(lost) || 'Nobody'}</div><div><b>The fighting</b>${R.truck.time ? `${mmss(R.truck.time)} in fights you won, ${num(R.truck.pairs, 'pair')} matched, ${R.truck.tries ? Math.round(R.truck.pairs / R.truck.tries * 100) : 0}% accuracy, ${R.truck.again ? num(R.truck.again, 'fight') + ' tried again' : 'nothing tried twice'}` : 'Every fight was skipped'}</div></div>
   <details><summary>What you decided</summary><ul class="log">${R.log.map(l => `<li><b>${STOPS[l.at].n}:</b> ${l.t}${l.passed === null ? '' : l.passed ? ' (passed)' : ' (failed)'}</li>`).join('')}</ul></details>
-  ${opens.length ? `<div class="skip"><p><b>${opens.length === 1 ? 'A new road is open' : 'Two new roads are open'}.</b> ${listOf(opens.map(r => ROADS[r].n))}. You will play as somebody who was left behind.</p></div>` : ''}`, 'Back to the map', () => { finish(G); });
+  ${opens.length ? `<div class="skip"><p><b>${opens.length === 1 ? 'A new road is open' : 'Two new roads are open'}.</b> ${listOf(opens.map(r => ROADS[r].n))}. You will play as somebody who was left behind.</p></div>` : ''}`, 'Back to the map', () => { finish(G); }); feedbackButton();
 }
 
 // ---------- The founding ----------
@@ -131,6 +132,6 @@ function found() {
   <h2>One more name</h2><p>${w.flags.inesPeace ? 'There is a first page to sign, and a space at the top. On Radio Hill, somebody unfolds a piece of card in a doctor’s handwriting. They read it, and then they read it again. So that was it, all along.' : 'There is a first page to sign, and a space at the top. The person on Radio Hill still does not have a name to put there. Nobody is left who can tell them. “Then pick one,” says the radio, to itself.'}</p>
   <form class="sign2"><input id="sig" maxlength="24" autocomplete="off" aria-label="The name of the Voice" placeholder="The name of the Voice" value="${esc(G.name)}"><button>Sign</button></form><div id="last"></div>`, '', null, {}, 'home');
   const last = () => { $('last').innerHTML = G.name ? `<div class="gone" style="margin-top:14px">“${esc(G.name)},” says the Voice, trying it out. And then again, because that is how it sticks. “${esc(G.name)}.”</div><p><b>${esc(G.name)}</b> ${you.t}</p>` : ''; };
-  document.querySelector('.sign2').onsubmit = e => { e.preventDefault(); G.name = $('sig').value.trim(); save(); last(); $('last').scrollIntoView({ block: 'end' }); }; last(); alt('Back to the map', home);
+  document.querySelector('.sign2').onsubmit = e => { e.preventDefault(); G.name = $('sig').value.trim(); save(); last(); $('last').scrollIntoView({ block: 'end' }); }; last(); alt('Back to the map', home); feedbackButton();
 }
 

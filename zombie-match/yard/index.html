@@ -85,6 +85,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:4px 16px;margin:0 0 18px}dd{m
   <div id="panel"><div id="box"></div></div>
 </main>
 <footer id="tools" aria-label="Build"></footer>
+<script src="../../feedback.js"></script>
 <script>
 // ---------- Tuning: every number that sets the feel of the game ----------
 const TUNE = {
@@ -647,7 +648,8 @@ function play(cyc = 1) {
   fx = []; flash.fill(0); shake.fill(0); mode = 'play'; $('panel').hidden = true; deal(); }
 function resume() { mode = 'play'; $('panel').hidden = true; }
 function pause() { if (mode !== 'play') return; mode = 'paused'; $('cards').style.visibility = 'hidden'; panel('<h1>Paused</h1><p>The cards are hidden until you go back in.</p>', 'Resume', () => { $('cards').style.visibility = ''; resume(); });
-  const b = alt($('mute').textContent, () => { $('mute').click(); b.textContent = $('mute').textContent; }); }
+  const b = alt($('mute').textContent, () => { $('mute').click(); b.textContent = $('mute').textContent; }); feedbackButton(); }
+function feedbackButton() { alt('Send feedback', () => window.Playtest.open()); }
 function alt(text, act) { const b = document.createElement('button'); b.className = 'alt'; b.textContent = text; b.onclick = act; $('box').append(b); return b; }
 function title() {
   mode = 'title'; const z = zombies[0][0][0].toDataURL();
@@ -657,13 +659,13 @@ function title() {
   <li><img alt="" src="${icons.survivor.toDataURL()}"><span>Survivors run to turrets and wall gear, one person each.</span></li>
   <li><img alt="" src="${icons.turret.toDataURL()}"><span>Build from the bottom bar, then tap the fence. Zombies go for turrets first.</span></li>
   <li><img alt="" src="${z}"><span>If any section falls, the run is over.</span></li></ul>`, 'Start', play);
-  alt('Skip to cycle 3 with supplies', () => play(3));
+  alt('Skip to cycle 3 with supplies', () => play(3)); feedbackButton();
 }
 function over(s) {
   mode = 'over'; tool = null; sfx.end(); let best = 0; try { best = +localStorage.getItem('zm-best-3') || 0; if (G.t > best) localStorage.setItem('zm-best-3', G.t); } catch { }
   const a = G.stat, side = ['top', 'right', 'bottom', 'left'][s >> 1];
-  setTimeout(() => panel(`<h1>Breach</h1><p>The ${side} fence came down after ${mmss(G.t)}, in cycle ${G.cyc} (${PHASES[G.ph].name}).${best && G.t > best ? ' That is your longest run.' : ''}</p><dl>
-  <dt>Pairs matched</dt><dd>${a.pairs}</dd><dt>Accuracy</dt><dd>${a.tries ? Math.round(a.pairs / a.tries * 100) : 0}%</dd><dt>Longest streak</dt><dd>${a.best}</dd><dt>Bosses beaten</dt><dd>${a.bosses}</dd><dt>Boards cleared</dt><dd>${a.boards}</dd><dt>Times the cards moved</dt><dd>${a.resets}</dd><dt>Zombies you shot</dt><dd>${a.kills}</dd><dt>Zombies your crew shot</dt><dd>${a.crewKills || 0}</dd><dt>Survivors</dt><dd>${G.folk.length}</dd><dt>Longest run</dt><dd>${mmss(Math.max(best, G.t))}</dd></dl>`, 'Play again', play), 900);
+  setTimeout(() => { panel(`<h1>Breach</h1><p>The ${side} fence came down after ${mmss(G.t)}, in cycle ${G.cyc} (${PHASES[G.ph].name}).${best && G.t > best ? ' That is your longest run.' : ''}</p><dl>
+  <dt>Pairs matched</dt><dd>${a.pairs}</dd><dt>Accuracy</dt><dd>${a.tries ? Math.round(a.pairs / a.tries * 100) : 0}%</dd><dt>Longest streak</dt><dd>${a.best}</dd><dt>Bosses beaten</dt><dd>${a.bosses}</dd><dt>Boards cleared</dt><dd>${a.boards}</dd><dt>Times the cards moved</dt><dd>${a.resets}</dd><dt>Zombies you shot</dt><dd>${a.kills}</dd><dt>Zombies your crew shot</dt><dd>${a.crewKills || 0}</dd><dt>Survivors</dt><dd>${G.folk.length}</dd><dt>Longest run</dt><dd>${mmss(Math.max(best, G.t))}</dd></dl>`, 'Play again', play); feedbackButton(); }, 900);
 }
 $('pause').onclick = pause;
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', muted); };
@@ -684,6 +686,14 @@ function boot(d) {
   else { [[0, .5, .35], [3, .4, .5], [5, .3, .4], [6, .6, .6], [1, .7, .7], [4, .5, .8]].forEach(([s, l, d], i) => G.z.push({ k: ['walker', 'tank', 'runner', 'walker', 'bloater', 'spitter'][i], hp: 1, max: 1, s, l, q: ((s & 1) + l) / 2, d, o: i % 3, b: 0, v: 1 })); layout(); title(); }
   new ResizeObserver(layout).observe($('stage')); requestAnimationFrame(frame);
 }
+// What goes with Send feedback
+window.PLAYTEST = { game: 'Zombie Match', build: 'yard 1', notes: () => {
+  let best = 0; try { best = +localStorage.getItem('zm-best-3') || 0; } catch { }
+  const a = G.stat, out = ['ZOMBIE MATCH PLAYTEST NOTES', 'Part: the yard.', `Longest run: ${mmss(best)}.`];
+  if (mode === 'title') return out.concat('No run started since the page was opened.').join('\n');
+  return out.concat(`${mode === 'over' ? 'Last run ended' : 'Run in progress'}: ${mmss(G.t)}, cycle ${G.cyc}, ${PHASES[G.ph].name}.`, `- ${a.pairs} pairs from ${a.tries} tries, best streak ${a.best}, ${a.boards} boards cleared, cards moved ${a.resets} times`,
+    `- ${a.kills} zombies shot by the player, ${a.crewKills || 0} by the crew, ${a.bosses} bosses beaten`, `- ${G.folk.length} ${G.folk.length === 1 ? "survivor" : "survivors"}, ${G.scrap} scrap, $${G.cash}, ${a.built} things built`, `- Fence health: ${G.fence.map(Math.round).join(', ')}`).join('\n');
+} };
 const hot = window.claude?.hot; hot?.snapshot?.(() => mode === 'play' || mode === 'paused' ? { G } : {});
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 </script>

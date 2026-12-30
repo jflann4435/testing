@@ -8,10 +8,10 @@ function go() {
 }
 C = { names: [] }; // strangers' names already used
 let seen = 0; // crashes already counted
-function ended(title, r) { setTimeout(() => { panel(`<h1>${title}</h1><p>${mmss(r.t)} on the road, ${r.stat.pairs} pairs matched, ${r.stat.crashes} ${r.stat.crashes === 1 ? 'crash' : 'crashes'}${r.stat.plowed ? `, ${r.stat.plowed} rammed` : ''}.</p>${table()}`, 'Drive again', go, true); addSwitch(); }, window.SIM ? 0 : 900); }
+function ended(title, r) { setTimeout(() => { panel(`<h1>${title}</h1><p>${mmss(r.t)} on the road, ${r.stat.pairs} pairs matched, ${r.stat.crashes} ${r.stat.crashes === 1 ? 'crash' : 'crashes'}${r.stat.plowed ? `, ${r.stat.plowed} rammed` : ''}.</p>${table()}`, 'Drive again', go, true); addSwitch(); feedbackButton(); }, window.SIM ? 0 : 900); }
 function home() {
   panel(`<h1>Steering test</h1><p>Match cards for fuel, ammo and repairs, and shoot zombies by clicking or tapping them. Clicking the road no longer moves the truck.</p><dl class="how"><dt>Keyboard</dt><dd>W and S, or the arrow keys</dd><dt>Touch screen</dt><dd>Swipe towards the lane you want</dd><dt>Cow catcher</dt><dd>Match the pair to ram the next two things in your way</dd></dl>`, 'Drive', go);
-  addSwitch();
+  addSwitch(); feedbackButton();
 }
 [-1, 1].forEach((d, i) => {
   const el = $('a' + i), act = e => {
@@ -42,6 +42,13 @@ function boot(d) {
   if (d?.drive) { document.body.classList.remove('idle'); live = Drive; seen = d.drive.stat.crashes; Drive.restore(d.drive, r => ended('You made it', r), r => ended(`${r.why} gave out`, r)); mode = 'play'; pause(); } else home();
   new ResizeObserver(() => { if (live) Drive.layout(); }).observe($('stage')); requestAnimationFrame(frame);
 }
+// What goes with Send feedback
+window.PLAYTEST = { game: 'Zombie Match', build: 'drive 1', notes: () => {
+  const s = Drive.G?.stat, out = ['ZOMBIE MATCH PLAYTEST NOTES', 'Part: the drive.', `Cow catcher card: ${set.plow ? 'on' : 'off'}. Steering arrows now: ${set.arrows ? 'on' : 'off'}.`];
+  for (const [k, c] of Object.entries(counts)) if (c.t > 1) out.push(`- Arrows ${k}: ${mmss(c.t)} driven, ${c.crashes} crashes, ${c.swipes} swipes, ${c.keys} key steers, ${c.arrows} arrow presses, ${c.stray} stray clicks`);
+  if (live && s) out.push(`- This drive: ${mmss(Drive.G.t || 0)}, ${s.pairs} pairs from ${s.tries} tries, ${s.crashes} crashes`);
+  return out.join('\n');
+} };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ v: 2, counts, set, drive: live && (mode === 'play' || mode === 'paused') ? Drive.G : null }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
