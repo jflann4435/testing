@@ -22,6 +22,9 @@ const TUNE = {
   walkSecs: 14,                    // seconds from the edge to the fence at speed 1
   matchHitsBoss: 3,                // boss damage per pair, plus 1 per match in a row (up to 4)
   bossReward: { scrap: 15, ammo: 6, heal: 20 }, fuelMax: 100,
+  // reminders to build: seconds with something to build and nothing built before a survivor asks, how much longer after each thing built, the longest, and how long the words stay
+  ask: { after: 20, perBuilt: 8, most: 60, shown: 4.5 },
+  pulse: { after: 8, again: 10, perBuilt: 4, most: 30 }, // seconds before the whole bar pulses, then between pulses
   blast: { fence: 30, zombies: 3, radius: 38 }
 };
 // kind, payout for each card face
@@ -85,7 +88,7 @@ const WHITE = {}; for (const k in KINDS) { WHITE[k] = white(ART[k][0][0][0]); KI
 // ---------- Game state: plain data only ----------
 let G, done, failed;
 const fresh = c => ({
-  twist: c.twist, sickIn: 0,
+  twist: c.twist, sickIn: 0, nudge: c.nudge ? 1 : 0, test: c.test ? 1 : 0, idle: 0, ask: null, wait: 0, pulsed: 0,
   v: 1, t: 0, name: c.name, prop: c.prop, setup: c.setup || 0, place: c.yard, threat: c.threat ?? 1, cyc: c.cyc, gap: c.gap, bossHp: c.bossHp, boss: c.boss, timer: c.timer, room: c.room, last: c.last, raid: c.raid, ease: c.ease || 0, label: c.label, pack: c.pack, skill: c.skill, photo: c.photo ? 1 : 0, chill: 0, fogAt: 0, fogIn: 4, ph: 0, pt: 0, met: [...c.met], beat: 0, scrap: c.scrap, ammo: c.ammo, fuel: c.fuel, free: (c.raid ? 0 : c.perk.turrets || 0) + (c.free || 0), z: [],
   // Eight fence sections, two per side, clockwise from the top: health, level, turret, wall gear
   fence: Array(8).fill(TUNE.fenceHp[c.fence || 1]), lv: Array(8).fill(c.fence || 1), emp: Array(8).fill(null), gear: Array(8).fill(null),
@@ -114,7 +117,7 @@ function deal() {
 // Clear every infected card and the board stays clean
 function spread() { const j = creep(G.cards, G.cols); if (j < 0) return; paintCards(); if (!calm) els[j]?.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], 260); }
 function flip(i) {
-  if (mode !== 'play') return;
+  if (mode !== 'play' || guideBars('flip', i)) return;
   if (G.hold > 0) hideMiss();
   const c = G.cards[i]; if (!c || c.up || c.gone) return; if (c.fog) { sfx.no(); return say('The fog is on that one'); }
   c.up = true; G.up.push(i); sfx.flip();
@@ -127,6 +130,7 @@ function flip(i) {
 }
 function hideMiss() { for (const j of G.up) { G.cards[j].up = false; els[j]?.classList.remove('miss'); } G.up = []; G.hold = 0; paintCards(); }
 function matched(set) {
+  const was = G.nudge && !window.SIM && purse(set);
   const b = set.at(-1), sick = set.some(j => G.cards[j].sick), [kind, base] = sick && G.cards[b].k !== 'photo' ? ['none', 0] : ITEMS[G.cards[b].k], who = [];
   G.streak++; G.stat.pairs++; G.stat.best = Math.max(G.stat.best, G.streak);
   let n = Math.round(base * (need() > 2 ? TUNE.triplePay : 1) * (1 + TUNE.streakBonus * Math.min(G.streak - 1, TUNE.streakMax)));
@@ -143,6 +147,7 @@ function matched(set) {
     G.stat.boards++; G.scrap += TUNE.clearBonus.scrap; G.ammo += TUNE.clearBonus.ammo;
     say(`Board cleared: +${TUNE.clearBonus.scrap} scrap, +${TUNE.clearBonus.ammo} ammo`); sfx.clear(); deal();
   } else if (G.twist === 'swap' && trade(G.cards, els)) sfx.bump();
+  if (was) payOut(was);
 }
 // What a special card does here
 function unleash(id) {
@@ -166,6 +171,7 @@ function mend(s, n) {
 }
 function heal(n) { for (let s = 0; s < 8; s++) mend(s, n); }
 function repair(s) {
+  if (guideBars('repair')) return;
   if (G.fence[s] >= maxHp(s) && !(G.emp[s]?.hp < TUNE.turret.hp)) return;
   if (G.scrap < TUNE.repairCost) return broke('rScrap', 'Not enough scrap');
   G.scrap -= TUNE.repairCost; mend(s, Math.round(TUNE.repairHp * (1 + .3 * G.skill.mechanic))); sfx.fix();
@@ -174,17 +180,18 @@ function repair(s) {
 // ---------- Building: pick a tool, then tap a fence section ----------
 const TOOLS = [['upgrade', 'Upgrade', 'scrap'], ['turret', 'Turret', 'scrap'], ['bow', 'Bow', 'scrap'], ['gun', 'Gun', 'ammo'], ['shield', 'Shield', 'scrap']];
 let tool = null;
-const cost = (k, s) => k === 'upgrade' ? TUNE.upgradeCost[s === undefined ? Math.min(2, ...G.lv) : G.lv[s]] : k === 'turret' ? G.free ? 0 : TUNE.turret.cost + TUNE.turretStep * G.emp.filter(Boolean).length : TUNE[k].cost;
+const cost = (k, s) => guideStep()?.free && k === 'bow' ? 0 : k === 'upgrade' ? TUNE.upgradeCost[s === undefined ? Math.min(2, ...G.lv) : G.lv[s]] : k === 'turret' ? G.free ? 0 : TUNE.turret.cost + TUNE.turretStep * G.emp.filter(Boolean).length : TUNE[k].cost;
 const blocked = (k, s) => k === 'upgrade' ? G.lv[s] > 2 && 'That section is fully upgraded' : k === 'turret' ? G.emp[s] && 'That section has a turret'
   : G.gear[s]?.k === k && !(k !== 'bow' && G.gear[s].left < (TUNE[k].shots || TUNE[k].hp) / 2) && `That section has a ${k}`;
 function pick(k) {
-  if (mode !== 'play') return;
+  if (mode !== 'play' || guideBars('pick', k)) return;
   if (tool === k) { tool = null; return; }
   const pay = TOOLS.find(t => t[0] === k)[2];
   if (G[pay] < cost(k)) return broke(pay === 'scrap' ? 'rScrap' : 'rAmmo', `Not enough ${pay}`);
-  tool = k; say(`Tap a fence section to place: ${k}`);
+  tool = k; dim(k); $('tools').classList.remove('pulse'); if (!guideStep()) say(`Tap a fence section to place: ${k}`);
 }
 function place(k, s) {
+  if (guideBars('place')) return;
   const no = blocked(k, s); if (no) { sfx.no(); return say(no); }
   const pay = TOOLS.find(t => t[0] === k)[2], c = cost(k, s);
   if (G[pay] < c) return broke(pay === 'scrap' ? 'rScrap' : 'rAmmo', `That costs ${c} ${pay}`);
@@ -192,8 +199,58 @@ function place(k, s) {
   if (k === 'upgrade') { const old = maxHp(s); G.lv[s]++; G.fence[s] += maxHp(s) - old; flash[s] = .35; }
   else if (k === 'turret') { G.emp[s] = { hp: TUNE.turret.hp, cd: 0, a: [-1.57, 0, 1.57, 3.14][s >> 1] }; lure(s >> 1); }
   else G.gear[s] = { k, left: TUNE[k].shots || TUNE[k].hp || 1, cd: 0 };
-  G.stat.built++; tool = null; sfx.place(); staff();
+  G.stat.built++; G.stat.first ??= G.t; G.idle = 0; G.ask = null; G.wait = 0; G.pulsed = 0; $('tools').classList.remove('pulse'); tool = null; sfx.place(); staff();
   if (k !== 'upgrade' && !G.folk.some(f => f.post && f.post[0] === s && f.post[1] === (k === 'turret' ? 'emp' : 'gear'))) say('Nobody is free to use it. Match survivors.');
+}
+// ---------- Reminders to build, when G.nudge is on ----------
+const affordable = () => TOOLS.filter(([k, , pay]) => G[pay] >= cost(k) && [0, 1, 2, 3, 4, 5, 6, 7].some(s => !blocked(k, s))).map(t => t[0]);
+// One: what a match earns flies from its cards to the buttons it pays for, and they fill up as it lands
+const FLY = 700, LIT = 3600; let flying = null;
+const purse = set => ({ can: affordable(), scrap: G.scrap, ammo: G.ammo, free: G.free, from: set.map(j => els[j]?.getBoundingClientRect()).filter(Boolean) });
+function payOut(was) {
+  const go = []; if (G.scrap > was.scrap) for (const [k, , pay] of TOOLS) if (pay === 'scrap') go.push([k, icons.gear]); if (G.ammo > was.ammo) for (let i = 0; i < 3; i++) go.push(['gun', icons.shells]); if (G.free > was.free) go.push(['turret', icons.turret]);
+  const land = calm || !go.length || !was.from.length ? 0 : FLY + go.length * 45, at = G; if (land) flying = { scrap: was.scrap, ammo: was.ammo, free: was.free, end: performance.now() + land };
+  if (land) go.forEach(([k, pic], i) => {
+    const a = was.from[i % was.from.length], b = $('t-' + k).getBoundingClientRect(), e = new Image(), x = a.left + a.width / 2 - 16, y = a.top + a.height / 2 - 16, X = b.left + b.width / 2 - 16, Y1 = b.top + 6; e.src = pic.toDataURL(); e.alt = ''; e.className = 'fly'; document.body.append(e);
+    e.animate([{ transform: `translate(${x}px,${y}px) scale(1.5)`, easing: 'ease-out' }, { transform: `translate(${x + (X - x) * .15}px,${y - 34}px) scale(1.5)`, offset: .3, easing: 'ease-in' }, { transform: `translate(${X}px,${Y1}px)` }], { duration: FLY, delay: i * 45, fill: 'both' }).onfinish = () => e.remove();
+  });
+  if (guideStep()) return; const fresh = affordable().filter(k => !was.can.includes(k)); if (fresh.length) setTimeout(() => { if (G === at && live === Yard && mode === 'play') lightUp(fresh.filter(k => k !== tool && affordable().includes(k))); }, land);
+}
+// What the buttons show as saved: the new part only counts once it has landed
+const purseNow = k => flying && performance.now() < flying.end ? Math.min(G[k], flying[k]) : G[k];
+// Then a button bounces and chimes when a match has just earned enough for it
+function lightUp(ks) {
+  if (!ks.length) return; sfx.ready();
+  const hop = [[0, 0], [.07, -26], [.15, 0], [.22, -20], [.3, 0], [.36, -14], [.43, 0], [.48, -8], [.54, 0], [.58, -3], [.62, 0], [1, 0]];
+  for (const k of ks) { const el = $('t-' + k); dim(k); el.classList.add('lit'); lights[k] = el.animate(hop.map(([offset, y]) => ({ offset, transform: `translateY(${calm ? 0 : y}px)`, easing: y ? 'ease-in' : 'ease-out' })), { duration: LIT }); lights[k].onfinish = () => dim(k); }
+}
+const lights = {}, dim = k => { lights[k]?.cancel(); delete lights[k]; $('t-' + k).classList.remove('lit'); };
+// Three: the whole bar pulses if nothing gets built while a stretch of fence is bare and somebody is waiting
+function pulsing(dt) {
+  if (G.ph === 5 || tool || !resting() || ![0, 1, 2, 3, 4, 5, 6, 7].some(s => !G.gear[s] && !G.emp[s]) || !affordable().some(k => ASKS[k])) return;
+  if ((G.wait += dt) < Math.min(TUNE.pulse.most, (G.pulsed ? TUNE.pulse.again : TUNE.pulse.after) + TUNE.pulse.perBuilt * G.stat.built)) return;
+  G.wait = 0; G.pulsed = 1; G.stat.pulses = (G.stat.pulses || 0) + 1; const el = $('tools'); el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse');
+}
+$('tools').addEventListener('animationend', e => { if (e.target === $('tools')) $('tools').classList.remove('pulse'); });
+// Four: somebody with nothing to do asks for something you can afford
+const ASKS = { bow: 'I could use a bow up here!', gun: 'Get me a gun and I can help!', turret: 'Let me work a turret!', shield: 'I could hold a shield!' };
+const resting = () => G.folk.filter(f => !f.post).sort((a, b) => upos(a.u)[1] - upos(b.u)[1])[0];
+function asking(dt) {
+  const f = resting(), ks = f ? affordable().filter(k => ASKS[k]) : [];
+  if (G.ask && (G.t > G.ask.end || !ks.includes(G.ask.k) || tool)) G.ask = null;
+  if (PHASES[G.ph].calm || !ks.length || G.ask || tool) return;
+  if ((G.idle += dt) < Math.min(TUNE.ask.most, TUNE.ask.after + TUNE.ask.perBuilt * G.stat.built)) return;
+  const k = G.free && ks.includes('turret') ? 'turret' : ks.filter(k => ks.length < 2 || k !== G.asked)[Math.random() * (ks.length < 2 ? 1 : ks.length - (ks.includes(G.asked) ? 1 : 0)) | 0];
+  G.idle = 0; G.asked = k; G.ask = { k, end: G.t + TUNE.ask.shown }; G.stat.asks = (G.stat.asks || 0) + 1; sfx.hey();
+}
+const bubble = document.createElement('div'); bubble.id = 'ask'; bubble.className = 'yard'; bubble.hidden = true; bubble.setAttribute('role', 'status'); $('stage').append(bubble);
+let asked = null;
+function drawAsk() {
+  const a = mode === 'play' && G.ask, f = a && resting();
+  if (asked !== (f ? a : null)) { asked = f ? a : null; bubble.hidden = !asked; for (const [k] of TOOLS) $('t-' + k).classList.toggle('asked', asked?.k === k); if (asked) bubble.innerHTML = `<img alt="" src="${icons[a.k].toDataURL()}"><span>${ASKS[a.k]}</span><i></i>`; }
+  if (!asked) return;
+  const [x, y] = upos(f.u), w = bubble.offsetWidth, l = Math.max(8, Math.min($('stage').clientWidth - w - 8, x * S - 26));
+  bubble.style.left = l + 'px'; bubble.style.top = Math.max(6, (y - 20) * S - bubble.offsetHeight - 12) + 'px'; bubble.lastChild.style.left = Math.max(8, Math.min(w - 20, x * S - l - 6)) + 'px';
 }
 // Zombies go for a turret on their side of the yard before anything else
 function lure(side) {
@@ -234,6 +291,7 @@ function hurt(s, n) {
   if ((G.fence[s] -= n) <= 0) { G.fence[s] = 0; over(s); }
 }
 function shoot(z) {
+  if (guideBars('shoot')) return;
   if (G.ammo < TUNE.shotCost) return broke('rAmmo', 'No ammo. Match ammo cards.');
   G.ammo -= TUNE.shotCost; sfx.shot(); hit(z, TUNE.shotDmg); if (z.hp <= 0) G.stat.kills++;
 }
@@ -285,16 +343,17 @@ function waves(dt) {
   spawn(ks.find(k => (r -= KINDS[k].weight) <= 0) || 'walker');
 }
 // Calm phases end early if you say so
-function moveOn() { if (mode !== 'play' || !PHASES[G.ph].calm) return; if (!G.ph) return enter(G.raid ? 2 : 1); mode = 'over'; tool = null; done(result()); }
+function moveOn() { if (mode !== 'play' || guideStep() || !PHASES[G.ph].calm) return; if (!G.ph) return enter(G.raid ? 2 : 1); mode = 'over'; tool = null; done(result()); }
 const result = () => ({ scrap: G.scrap, ammo: G.ammo, fuel: G.fuel, crew: G.folk.map(({ n, o, k }) => ({ n, o, k })), t: G.t, stat: G.stat, met: G.met, photo: G.photo === 2 });
 function over(s) { mode = 'over'; tool = null; sfx.end(); failed({ side: ['top', 'right', 'bottom', 'left'][s >> 1], phase: PHASES[G.ph].name, t: G.t, stat: G.stat }); }
 function update(dt) {
+  if (guideStep()) { if (G.hold > 0 && (G.hold -= dt) <= 0) hideMiss(); if (unpeek(G.cards, dt)) paintCards(); crew(dt); for (const z of G.z) if (z.f > 0) z.f -= dt; return guideTick(); }
   G.t += dt; if (!PHASES[G.ph].calm) { G.left -= dt; if (G.twist === 'infect' && (G.sickIn -= dt) <= 0) { G.sickIn = TUNE.spread; spread(); } } // cards rest while it is calm
   if (G.hold > 0 && (G.hold -= dt) <= 0) hideMiss();
   if (unpeek(G.cards, dt)) paintCards(); G.chill = Math.max(0, G.chill - dt);
   if (G.twist === 'fog' && (G.fogIn -= dt) <= 0) { G.fogIn = 4; fogUp(G.cards, G.cols, ++G.fogAt); paintCards(); }
   if (G.left <= 0) reshuffle();
-  waves(dt); crew(dt);
+  waves(dt); if (mode !== 'play') return; crew(dt); if (G.nudge) { pulsing(dt); asking(dt); }
   for (const z of [...G.z]) {
     if (!G.z.includes(z)) continue; if (G.chill) { if (z.f > 0) z.f -= dt; continue; }
     const K = KINDS[z.k], off = ((z.s & 1) + z.l) / 2 - z.q, m = dt * .07 * z.v, stop = K.stop || 0; if (z.f > 0) z.f -= dt; z.q += Math.max(-m, Math.min(m, off));
@@ -451,11 +510,11 @@ function floatAt(el, text) {
 }
 function hud() {
   put('scrap', G.scrap); put('ammo', G.ammo); put('crew', G.folk.length); $('gauge').firstChild.style.transform = `scaleX(${G.fuel / TUNE.fuelMax})`; $('rFuel').classList.remove('low');
-  const calmNow = PHASES[G.ph].calm && mode === 'play'; $('next').hidden = !calmNow; if (calmNow) put('next', `${G.ph ? G.raid ? 'Head back' : G.last ? 'Finish' : 'Load the truck' : 'Bring them on'} (${Math.ceil(PHASES[G.ph].secs - G.pt)})`);
-  for (const [k, , pay] of TOOLS) { const b = $('t-' + k), c = cost(k); b.classList.toggle('poor', G[pay] < c); b.classList.toggle('free', k === 'turret' && G.free > 0); b.setAttribute('aria-pressed', tool === k); put('c-' + k, k === 'turret' && G.free ? `Free x${G.free}` : c + ' ' + pay); } put('clock', mmss(G.t));
+  const calmNow = PHASES[G.ph].calm && mode === 'play' && !guideStep(); $('next').hidden = !calmNow; if (calmNow) put('next', `${G.ph ? G.raid ? 'Head back' : G.last ? 'Finish' : 'Load the truck' : 'Bring them on'} (${Math.ceil(PHASES[G.ph].secs - G.pt)})`);
+  for (const [k, , pay] of TOOLS) { const b = $('t-' + k), c = cost(k); const free = k === 'turret' && purseNow('free') > 0, have = purseNow(pay), short = !free && have < (k === 'turret' && G.free ? TUNE.turret.cost : c); b.classList.toggle('poor', short); b.classList.toggle('saving', !!G.nudge && short); if (G.nudge) b.style.setProperty('--fill', short ? Math.round(have / (c || TUNE.turret.cost) * 100) + '%' : '100%'); if (lights[k] && !free && G[pay] < c) dim(k); b.classList.toggle('free', k === 'turret' && G.free > 0); b.setAttribute('aria-pressed', tool === k); put('c-' + k, k === 'turret' && G.free ? `Free x${G.free}` : c ? c + ' ' + pay : 'Free'); } put('clock', mmss(G.t));
   put('cyc', G.raid ? 'Defence' : G.label); const boss = G.z.find(z => z.boss);
   PHASES.forEach((P, i) => { const el = $('w' + i), now = i === G.ph; el.hidden = !!G.raid && (i === 1 || i === 4); el.classList.toggle('now', now); el.firstChild.style.transform = `scaleX(${now ? P.secs ? Math.min(1, G.pt / P.secs) : boss ? boss.hp / boss.max : 0 : i < G.ph ? 1 : 0})`; });
-  $('timer').firstChild.style.transform = `scaleX(${Math.max(0, G.left / G.limit)})`; $('timer').classList.toggle('low', G.left < 8);
+  $('timer').firstChild.style.transform = `scaleX(${Math.max(0, G.left / G.limit)})`; $('timer').classList.toggle('low', G.left < 8); guideDraw(); drawAsk();
 }
 
 // Taps outside the cards: the fence itself repairs, anything beyond it shoots
@@ -481,7 +540,11 @@ $('tools').innerHTML = TOOLS.map(([k, n], i) => `<button class="tool" id="t-${k}
 TOOLS.forEach(([k]) => $('t-' + k).onclick = () => pick(k));
 $('next').onclick = moveOn;
 function key(e) { const t = TOOLS[+e.key - 1]; if (t) pick(t[0]); if (e.key === 'Escape' && tool) { tool = null; return true; } }
-function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; tool = null; fx = []; tint = 0; flash.fill(0); shake.fill(0); layout(); deal(); mode = 'play'; enter(0); G.pt = -G.setup; }
+function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; tool = null; fx = []; flying = null; for (const k in lights) dim(k); $('tools').classList.remove('pulse'); tint = 0; flash.fill(0); shake.fill(0); layout(); deal(); mode = 'play'; enter(0); G.pt = -G.setup; }
+// For guide.js: where things are on the page, a zombie to practise on, and the start of the real fight
+const box = (x, y, w, h) => { const r = field.getBoundingClientRect(); return { left: r.left + x * S, top: r.top + y * S, right: r.left + (x + w) * S, bottom: r.top + (y + h) * S }; };
+const geom = { fence: () => box(Y.x, Y.y, Y.w, Y.h), walker: s => { G.z = []; spawn('walker', { s, l: .5, q: .5, d: .15 }); }, zombie: z => { const [x, y] = zpos(z), K = KINDS[z.k]; return box(x - K.w / 2, y - K.h, K.w, K.h + 2); } };
+function guided() { delete G.guide; for (const c of G.cards) delete c.guide; G.z = []; tool = null; enter(0); G.pt = -G.setup; }
 function restore(g, ok, bad) { G = g; done = ok; failed = bad; layout(); }
-return { YARDS, PROPS, start, restore, update, draw, hud, layout, key, get G() { return G; }, bot: { flip, shoot, pick, place, repair, moveOn, blocked, cost, maxHp, TUNE, PHASES, KINDS, ITEMS } };
+return { YARDS, PROPS, start, restore, update, draw, hud, layout, key, get G() { return G; }, get tool() { return tool; }, set tool(k) { tool = k; }, geom, guided, bot: { flip, shoot, pick, place, repair, moveOn, blocked, cost, maxHp, TUNE, PHASES, KINDS, ITEMS } };
 })();

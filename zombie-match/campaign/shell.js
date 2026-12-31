@@ -22,5 +22,5 @@ function boot(d) {
   new ResizeObserver(() => live?.layout()).observe($('stage')); requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => live && (mode === 'play' || mode === 'paused') ? { G, C, fight: live.G, kind: live === Yard ? 'yard' : 'drive' } : { G });
+hot?.snapshot?.(() => live && (mode === 'play' || mode === 'paused') && !live.G.test ? { G, C, fight: live.G, kind: live === Yard ? 'yard' : 'drive' } : { G });
 hot?.ready ? hot.ready(boot) : boot(hot?.data);

@@ -131,6 +131,7 @@ const sfx = {
   bang: () => beep(90, .09, 'triangle', 45, .14), no: () => beep(130, .12, 'square', 120), clear: () => [0, 1, 2, 3].forEach(i => setTimeout(() => beep(440 * 1.26 ** i, .12), i * 80)),
   shuffle: () => { for (let i = 0; i < 5; i++) setTimeout(() => beep(rnd(200, 400), .04), i * 45); }, end: () => beep(300, 1.1, 'sawtooth', 40, .1),
   rev: () => beep(70, .5, 'sawtooth', 150, .05), splat: () => beep(200, .1, 'sawtooth', 50, .06), get: () => { beep(500, .07, 'triangle', 700, .08); setTimeout(() => beep(800, .1, 'triangle', 1000, .08), 70); },
+  ready: () => { beep(660, .08, 'triangle', 660, .07); setTimeout(() => beep(990, .16, 'triangle', 990, .07), 90); }, hey: () => { beep(340, .07, 'triangle', 460, .07); setTimeout(() => beep(420, .1, 'triangle', 560, .07), 100); },
   help: () => { beep(620, .09, 'square', 820, .045); setTimeout(() => beep(620, .12, 'square', 820, .045), 120); }, lost: () => { beep(420, .35, 'triangle', 160, .12); setTimeout(() => beep(240, .5, 'triangle', 90, .12), 200); },
   horn: () => { beep(330, .12, 'square', 330, .05); setTimeout(() => beep(330, .16, 'square', 330, .05), 160); }, swerve: () => beep(900, .16, 'triangle', 500, .03), bump: () => beep(120, .14, 'triangle', 50, .16),
 };
