@@ -115,6 +115,10 @@ button.chip { min-height: 32px } button.chip:hover { text-decoration: underline 
 .pick[aria-pressed=true] { border-color: var(--ink); background: #fff }
 .pick[aria-pressed=true]::before { background: var(--ink); box-shadow: inset 0 0 0 4px #fff }
 .pick > span { display: grid; gap: 6px }
+.absent { display: grid; gap: 6px; margin-top: 8px }
+.absent button { width: 100%; text-align: left; font-weight: 400; display: grid; gap: 4px; border-color: #b9b4be; border-style: dashed }
+.absent s { color: var(--faded); font-weight: 700 }
+.nurse { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 6px 0 8px } .nurse button:not(:disabled) { color: var(--ink) }
 .sum { display: grid; gap: 3px }
 .sum li { display: flex; justify-content: space-between; gap: 12px } .sum b { white-space: nowrap }
 .sum .total { border-top: 2px solid var(--ink); padding-top: 5px; margin-top: 3px; font-weight: 700 }

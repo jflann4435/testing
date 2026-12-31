@@ -18,6 +18,7 @@ let last = null; // what just happened, as scenes, until the player moves on
 let choosing = false; // picking who to be, before a new campaign
 let level = null; // how hard the next company will have it
 let making = null; // the Captain being made, for the company that lets you
+let asked = null; // the merc who can't go, and is telling why
 let sure = null; // the button waiting for a second press
 let clock = { seconds: 0, from: 1 }; // real play time, and the day it was first measured
 let remarks = ""; // the player's own, for the playtest notes
@@ -44,7 +45,7 @@ const merc = (id) => view.roster.find((m) => m.id === id);
 const areaOf = (id) => view.areas.find((a) => a.id === id);
 const here = () => (view.away ? view.away.area : last || place === "camp" ? view.base : place);
 const names = (ids) => list(ids.map((id) => merc(id).name));
-const idle = () => view.roster.filter((m) => m.fit && !m.trip);
+const idle = () => view.roster.filter((m) => !m.absent);
 const people = ([low, high]) => (low === high ? plural(low, "merc") : `${low} to ${high} mercs`);
 
 // Storage can be missing or full. The game goes on, and says so.
@@ -168,7 +169,7 @@ function look(where) {
 
 function show(name) {
   screen = name;
-  sure = null;
+  sure = asked = null;
   $("toast").hidden = true;
   if (name !== "work") job = null;
   if (view?.away || view?.choice || name !== "work") place = "camp";
@@ -542,8 +543,7 @@ function staffing() {
   const foraging = job.kind === "scavenge";
   const p = team.length && !foraging ? JSON.parse(game.preview(save, place, job.id ?? null, JSON.stringify(team))) : null;
   const known = p && !p.error, ready = foraging ? team.length > 0 : known && p.plan.enough;
-  const away = (m) => m.trip && view.trips.find((t) => t.id === m.trip);
-  const state = (m) => (away(m) ? `. Out until day ${away(m).due}` : m.fit ? "" : `. In the infirmary, ${plural(treated(m), "day")}`);
+  const absent = view.roster.filter((m) => m.absent);
   const toggle = (m) => {
     team = team.includes(m.id) ? team.filter((id) => id !== m.id) : high === 1 ? [m.id] : [...team, m.id];
     draw();
@@ -562,8 +562,11 @@ function staffing() {
           j.peril && h("p.bad", {}, `${j.peril.name}: anyone without ${j.peril.unless} is likelier to be hurt or killed here.`)),
         h("section.sheet", {},
           h("h3", {}, `Who goes? ${cap(people(j.party_size))}.`),
-          view.roster.map((m) => h("button.pick", { "data-key": `pick-${m.id}`, "aria-pressed": String(team.includes(m.id)), disabled: !m.fit || !!m.trip || (!team.includes(m.id) && team.length >= high && high > 1), on: () => toggle(m) },
-            h("span", {}, h("b", {}, m.name + rank(m) + state(m)), tagsOf(m, true)))))),
+          idle().map((m) => h("button.pick", { "data-key": `pick-${m.id}`, "aria-pressed": String(team.includes(m.id)), disabled: !team.includes(m.id) && team.length >= high && high > 1, on: () => toggle(m) },
+            h("span", {}, h("b", {}, m.name + rank(m)), tagsOf(m, true)))),
+          absent.length > 0 && h("div.absent", {}, h("p.quiet", {}, "Not available. Pick a name to see why."),
+            absent.map((m) => h("button", { "data-key": `why-${m.id}`, "aria-expanded": String(asked === m.id), on: () => { asked = asked === m.id ? null : m.id; draw(); } },
+              h("s", {}, m.name + rank(m)), asked === m.id && h("span", {}, m.absent)))))),
       h("div", {},
         known && journey(p.plan),
         known && h("section.sheet", {}, h("h3", {}, "How it adds up"), sum(p), h("h3", {}, "Chance of coming home hurt, or not at all"), harm(p)),
@@ -610,7 +613,18 @@ function rolled(roll) {
 }
 
 const prose = (story) => h("div.story", {}, story.map((x) => h("p.words", {}, x)));
-const results = (notes) => h("ul.notes", {}, notes.map((n) => h(`li.${n.tone}`, {}, n.text)));
+const results = (notes) => h("ul.notes", {}, notes.map((n) => h(`li.${n.tone}`, {}, n.text, n.wound && nurse(n.wound))));
+
+// Straight from the road to the infirmary, for as long as the wound is there and somebody is in camp to treat it.
+function nurse({ merc: id, tag }) {
+  const m = merc(id), wound = m?.injuries.find((i) => i.tag === tag);
+  if (!wound || m.trip || view.away || view.choice || view.ended) return null;
+  if (wound.days_left != null) return h("p.quiet", {}, `In the infirmary, ${plural(wound.days_left, "day")}.`);
+  const { coin, supplies, days } = facts.heal, poor = view.coin < coin || view.supplies < supplies;
+  return h("div.nurse", {},
+    h("button", { "data-key": `treat-${id}-${tag}`, disabled: poor, "aria-label": `Send ${m.name} to the infirmary for ${tag}`, on: () => act({ type: "Treat", merc_id: id, injury: tag }) }, "Send to the infirmary"),
+    h("span.quiet", {}, `${coin} Coin, ${supplies} Supplies, ${plural(days, "day")}.${poor ? ` You have ${view.coin} Coin and ${view.supplies} Supplies.` : ""}`));
+}
 
 // One trip: what happened at length, and what it came to beside it.
 function report(s) {
@@ -678,7 +692,7 @@ function ending() {
 }
 
 const readNotes = () => JSON.parse(game.notes(save, Math.round(clock.seconds), clock.from, remarks));
-window.PLAYTEST = { game: "Dark Banner", build: "1", notes: () => { const r = readNotes(); return r.text ?? r.error; } };
+window.PLAYTEST = { game: "Dark Banner", build: "2", notes: () => { const r = readNotes(); return r.text ?? r.error; } };
 
 // Numbers for whoever is tuning the game, with room for what numbers can't say.
 function playtest() {
