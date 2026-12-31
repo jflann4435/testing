@@ -185,3 +185,22 @@ button.chip { min-height: 32px } button.chip:hover { text-decoration: underline 
 .fates { display: grid; gap: 10px } .years.wide li { grid-template-columns: 8rem 1fr }
 .step { font: 700 .8rem/1 Georgia, serif; margin-left: 5px }
 @media (min-width: 820px) { .options:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr } }
+
+/* One merc: who they are in words, and every tag that says so */
+.more { align-self: center; color: var(--faded); padding: 0 4px }
+.who { display: grid; gap: 4px; justify-items: start }
+.who > button:not(.pick) { border: 0; padding: 0 11px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px }
+.person { gap: 22px; padding-bottom: 24px }
+.person header { display: grid; gap: 4px }
+.person .story { align-content: start }
+.person .words { font-size: 1.2rem; line-height: 1.6; max-width: 60ch; text-wrap: pretty }
+.groups { display: grid; gap: 22px; align-content: start; border-top: 2px solid var(--ink); padding-top: 18px }
+.group, .group ul { display: grid; gap: 12px }
+.group li { display: grid; gap: 3px; justify-items: start }
+.group h2 { font-size: 1.4rem }
+.group .chip { font-size: 1.05rem; font-weight: 700 }
+@media (min-width: 820px) {
+  .person { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 44px; padding: 30px 34px 34px }
+  .person header, .person footer { grid-column: 1 / -1 }
+  .groups { border-top: 0; border-left: 2px solid var(--ink); padding: 0 0 0 28px }
+}

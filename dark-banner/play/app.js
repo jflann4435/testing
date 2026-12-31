@@ -19,6 +19,7 @@ let choosing = false; // picking who to be, before a new campaign
 let level = null; // how hard the next company will have it
 let making = null; // the Captain being made, for the company that lets you
 let asked = null; // the merc who can't go, and is telling why
+let who = null; // whose page is open, and where it was opened from: { id, from }
 let sure = null; // the button waiting for a second press
 let clock = { seconds: 0, from: 1 }; // real play time, and the day it was first measured
 let remarks = ""; // the player's own, for the playtest notes
@@ -169,7 +170,7 @@ function look(where) {
 
 function show(name) {
   screen = name;
-  sure = asked = null;
+  sure = asked = who = null;
   $("toast").hidden = true;
   if (name !== "work") job = null;
   if (view?.away || view?.choice || name !== "work") place = "camp";
@@ -202,17 +203,26 @@ const chip = (tag, kind = "") => {
   return h(`button.chip${kind && "." + kind}`, { type: "button", on: () => toast(`${tag}. ${about?.flavor ?? ""}${as}`) }, tag, step(tag));
 };
 
-function tagsOf(m, plain = false) {
-  const make = plain ? (t, k) => h(`span.chip${k && "." + k}`, {}, t, step(t)) : chip;
-  const current = job && jobData();
+// The few tags that say most about somebody. Their own page has the rest.
+function tagsOf(m) {
+  const more = m.tags.length - m.key.length;
+  return h("div.chips", {},
+    m.key.map((t) => chip(t)), m.gear.map((t) => chip(t, "gear")), m.injuries.map((i) => chip(i.tag, "wound")),
+    more > 0 && h("span.more", {}, `and ${more} more`));
+}
+const page = (m) => h("button", { "data-key": `about-${m.id}`, on: () => { who = { id: m.id, from: scrollY }; sure = null; draw(); scrollTo(0, 0); $("main").querySelector("h1").focus({ preventScroll: true }); } }, `About ${m.name}`);
+
+// For a job, only the tags that count for or against it. The sums below show who is likelier to be hurt.
+function tagsFor(m, j) {
+  const counts = j.matters ? j.matters[m.id] : m.tags.filter((t) => facts.tags[t].forager);
   const mark = (tag) => {
     const also = countsAs(tag);
-    if (current && also.some((t) => current.hazards.includes(t))) return "hurts";
-    if (current && also.some((t) => current.advantages.includes(t))) return "helps";
-    return facts.gear[tag] ? "gear" : "";
+    return also.some((t) => j.hazards.includes(t)) ? "hurts" : also.some((t) => j.advantages.includes(t)) ? "helps" : facts.gear[tag] ? "gear" : "";
   };
-  return h(plain ? "span.chips" : "div.chips", {},
-    [...m.tags, ...m.gear].map((t) => make(t, mark(t))), m.injuries.map((i) => make(i.tag, "wound")));
+  const plain = (t, k) => h(`span.chip${k && "." + k}`, {}, t, step(t));
+  const others = m.tags.length + m.gear.length - counts.length;
+  return h("span.chips", {}, counts.map((t) => plain(t, mark(t))), m.injuries.map((i) => plain(i.tag, "wound")),
+    others > 0 && h("span.more", {}, counts.length ? `and ${plural(others, "other")}` : "No tags this job asks about"));
 }
 
 const rank = (m) => (m.id === view.captain ? ", Captain" : m.id === view.lieutenant ? ", Lieutenant" : "");
@@ -271,7 +281,7 @@ function tabs() {
 
 // The corner that is always there: where to look, and letting time pass.
 function dock() {
-  const hidden = choosing || !!last || !!job || !!view.choice || view.ended || !!view.away;
+  const hidden = choosing || !!who || !!last || !!job || !!view.choice || view.ended || !!view.away;
   $("dock").hidden = hidden;
   document.body.classList.toggle("docked", !hidden);
   if (hidden) return $("dock").replaceChildren();
@@ -360,7 +370,7 @@ function intro() {
       merc(view.captain).before && h("p.words", {}, facts.captain.before[merc(view.captain).before]?.told ?? ""),
       story.story.split("\n\n").map((p) => h("p.words", {}, p))),
     h("section.sheet.opening", {}, h("h2", {}, "The company"),
-      [merc(view.captain), ...others].map((m) => h("div.demand", {}, h("h3", {}, m.name + rank(m)), tagsOf(m)))),
+      [merc(view.captain), ...others].map((m) => h("div.demand", {}, h("h3", {}, m.name + rank(m)), tagsOf(m), h("div.row", {}, page(m))))),
     h("section.sheet.opening", {}, h("h2", {}, "How it works"),
       h("p.words", {}, "There are no levels here. Everyone is a handful of tags, and every contract wants some of them and punishes others. Read the job, pick who goes, look at the odds, and live with what happens. A good tag gets stronger by being used, and a bad habit gets worse."),
       h("p.words", {}, "The camp stays put, unless something drives it out or somebody finds you a better spot. The work doesn't. Teams walk there, do the job and walk home, and you hear how it went when they are back. Go along yourself and you'll see it happen, but your Lieutenant runs the camp until you return."),
@@ -400,7 +410,7 @@ function camp() {
         h("h3", {}, "Hold a feast"), h("p", {}, "Open a barrel. Tell lies. Only those in camp get any, but everybody hears about it."),
         h("p.foot", {}, `${view.feast.cost} Supplies for the ${eaters} in camp. ${signed(facts.feast_morale)} Morale. Once every ${feast.every} days.`))),
     h("p.aside", {}, `The camp stands in the ${areaOf(view.base).name}. ${view.ground.about}`),
-    !view.lieutenant && view.roster.length > 1 && h("p.aside", {}, "You have no Lieutenant. Pick one under Company: they run the camp when you go out, and take the banner if you don't come back."),
+    !view.lieutenant && view.roster.length > 1 && h("p.aside", {}, "You have no Lieutenant. Pick one on their own page, under Company: they run the camp when you go out, and take the banner if you don't come back."),
   ];
 }
 
@@ -562,8 +572,8 @@ function staffing() {
           j.peril && h("p.bad", {}, `${j.peril.name}: anyone without ${j.peril.unless} is likelier to be hurt or killed here.`)),
         h("section.sheet", {},
           h("h3", {}, `Who goes? ${cap(people(j.party_size))}.`),
-          idle().map((m) => h("button.pick", { "data-key": `pick-${m.id}`, "aria-pressed": String(team.includes(m.id)), disabled: !team.includes(m.id) && team.length >= high && high > 1, on: () => toggle(m) },
-            h("span", {}, h("b", {}, m.name + rank(m)), tagsOf(m, true)))),
+          idle().map((m) => h("div.who", {}, h("button.pick", { "data-key": `pick-${m.id}`, "aria-pressed": String(team.includes(m.id)), disabled: !team.includes(m.id) && team.length >= high && high > 1, on: () => toggle(m) },
+            h("span", {}, h("b", {}, m.name + rank(m)), tagsFor(m, j))), page(m))),
           absent.length > 0 && h("div.absent", {}, h("p.quiet", {}, "Not available. Pick a name to see why."),
             absent.map((m) => h("button", { "data-key": `why-${m.id}`, "aria-expanded": String(asked === m.id), on: () => { asked = asked === m.id ? null : m.id; draw(); } },
               h("s", {}, m.name + rank(m)), asked === m.id && h("span", {}, m.absent)))))),
@@ -692,7 +702,7 @@ function ending() {
 }
 
 const readNotes = () => JSON.parse(game.notes(save, Math.round(clock.seconds), clock.from, remarks));
-window.PLAYTEST = { game: "Dark Banner", build: "2", notes: () => { const r = readNotes(); return r.text ?? r.error; } };
+window.PLAYTEST = { game: "Dark Banner", build: "3", notes: () => { const r = readNotes(); return r.text ?? r.error; } };
 
 // Numbers for whoever is tuning the game, with room for what numbers can't say.
 function playtest() {
@@ -716,34 +726,23 @@ function playtest() {
 
 const years = () => h("ol.years", {}, view.chronicle.map((e) => h(`li.${e.kind}`, {}, h("span.quiet", {}, `Day ${e.day}`), h("span", {}, e.text))));
 
+const treatment = (m) => m.injuries.map((i) => h("div.row.between", {}, h("span.bad", {}, `${i.tag}: −10 to every job`),
+  i.days_left == null
+    ? h("button", { "data-key": `treat-${m.id}-${i.tag}`, disabled: !!m.trip || view.coin < facts.heal.coin || view.supplies < facts.heal.supplies, on: () => act({ type: "Treat", merc_id: m.id, injury: i.tag }) }, `Treat for ${facts.heal.coin} Coin, ${facts.heal.supplies} Supplies, ${facts.heal.days} days`)
+    : h("span", {}, `${plural(i.days_left, "day")} left in the infirmary`)));
+const pay = (m) => (m.id === view.captain ? "Draws no wage" : `${m.wage} Coin a week${m.owed ? `, owed ${m.owed}` : ""}`);
+
 function company() {
-  const { heal } = facts;
-  const others = (m) => view.roster.filter((o) => o.id !== m.id && !o.trip);
   const card = (m) => h("section.sheet", {},
-    h("div.row.between", {}, h("h2", {}, m.name + rank(m)), h("span.quiet", {}, m.id === view.captain ? "Draws no wage" : `${m.wage} Coin a week${m.owed ? `, owed ${m.owed}` : ""}`)),
-    m.trip && h("p", {}, `Out on "${view.trips.find((t) => t.id === m.trip).title}" until day ${view.trips.find((t) => t.id === m.trip).due}.`),
-    facts.captain.before[m.before] && h("p.quiet", {}, `Before this: ${facts.captain.before[m.before].label.toLowerCase()}.`),
-    tagsOf(m),
-    m.past.length > 0 && h("ul.past", {}, m.past.map((p) => h("li", {}, h("span.quiet", {}, `Day ${p.day}`), " ", p.text))),
-    (m.run > 2 || m.run < -1) && h("p.quiet", {}, `${-m.run > 0 ? `${-m.run} bad trips` : `${m.run} good trips`} in a row. That can change a person.`),
-    m.injuries.map((i) => h("div.row.between", {}, h("span.bad", {}, `${i.tag}: −10 to every job`),
-      i.days_left == null
-        ? h("button", { "data-key": `treat-${m.id}-${i.tag}`, disabled: !!m.trip || view.coin < heal.coin || view.supplies < heal.supplies, on: () => act({ type: "Treat", merc_id: m.id, injury: i.tag }) }, `Treat for ${heal.coin} Coin, ${heal.supplies} Supplies, ${heal.days} days`)
-        : h("span", {}, `${plural(i.days_left, "day")} left in the infirmary`))),
-    m.gear.map((g) => h("div.row.between", {}, h("span", {}, g), !m.trip && h("div.row", {},
-      others(m).length > 0 && h("select", { "aria-label": `Give the ${g} to`, id: `give-${m.id}-${g}` }, h("option", { value: "" }, "Give to…"), others(m).map((o) => h("option", { value: o.id }, o.name))),
-      risky(`sell-${m.id}-${g}`, `Sell for ${facts.sale[g]} Supplies`, "Press again to sell", () => act({ type: "SellGear", merc_id: m.id, item: g }))))),
-    h("div.row", {},
-      m.id === view.captain
-        ? others(m).length > 0 && !m.trip && risky("retire", "Hand on the banner", "Press again: you leave, and the Lieutenant leads", () => act({ type: "RetireCaptain" }))
-        : [m.id !== view.lieutenant && h("button", { "data-key": `lt-${m.id}`, on: () => act({ type: "SetLieutenant", merc_id: m.id }) }, "Make Lieutenant"),
-          !m.trip && risky(`go-${m.id}`, "Let go", `Press again to let ${m.name} go`, () => act({ type: "Dismiss", merc_id: m.id }))]));
+    h("div.row.between", {}, h("h2", {}, m.name + rank(m)), h("span.quiet", {}, pay(m))),
+    m.absent && h("p", {}, m.absent),
+    tagsOf(m), treatment(m), h("div.row", {}, page(m)));
   const fill = h("i");
   fill.style.width = `${Math.min(100, (100 * view.coin) / view.retire_at)}%`;
   const rich = view.coin >= view.retire_at;
   return [
     heading("The company"),
-    !view.lieutenant && view.roster.length > 1 && h("p.aside", {}, "You have no Lieutenant. They run the camp when you go out, and take the banner if you die."),
+    !view.lieutenant && view.roster.length > 1 && h("p.aside", {}, "You have no Lieutenant. They run the camp when you go out, and take the banner if you die. You can pick one on anybody's own page."),
     h("div.pair", {}, view.roster.map(card)),
     h("section.sheet", {}, h("h2", {}, "Retiring in comfort"),
       h("p", {}, `${view.coin} of ${view.retire_at} Coin saved. Retiring ends the campaign well.`),
@@ -752,13 +751,17 @@ function company() {
   ];
 }
 
-function town() {
+function hiring(o) {
   const full = view.roster.length >= facts.roster_cap;
+  return h("button", { "data-key": `hire-${o.id}`, disabled: full || view.coin < o.cost, on: () => act({ type: "Hire", merc_id: o.id }) },
+    full ? "The company is full" : view.coin < o.cost ? `Costs ${o.cost} Coin` : o.cost ? `Hire for ${o.cost} Coin` : "Take them in for nothing");
+}
+
+function town() {
   const hire = (o) => h("section.sheet", {},
     h("div.row.between", {}, h("h2", {}, o.name), h("span.quiet", {}, `${o.wage} Coin a week`)),
     o.about && h("p", {}, `${o.about} Waiting for you, for as long as it takes.`), tagsOf(o),
-    h("button", { "data-key": `hire-${o.id}`, disabled: full || view.coin < o.cost, on: () => act({ type: "Hire", merc_id: o.id }) },
-      full ? "The company is full" : view.coin < o.cost ? `Costs ${o.cost} Coin` : o.cost ? `Hire for ${o.cost} Coin` : "Take them in for nothing"));
+    h("div.row", {}, hiring(o), page(o)));
   const buy = (g) => {
     const cost = facts.gear[g].cost, room = view.roster.filter((m) => !m.trip && m.gear.length < facts.gear_cap && !m.gear.includes(g));
     return h("div.row.between", {}, h("div", {}, h("h3", {}, g), h("p.quiet", {}, facts.gear[g].flavor ?? "")),
@@ -810,15 +813,63 @@ function chronicle() {
   ];
 }
 
+// ---------- one merc ----------
+
+const person = (id) => merc(id) ?? view.tavern.find((o) => o.id === id);
+
+// What a tag does besides matching jobs, in words.
+function does(name) {
+  const t = facts.tags[name] ?? facts.gear[name], [, ...plainer] = ladder(name), parts = [];
+  const { injury = 0, death = 0 } = t.harm ?? {};
+  if (plainer.length) parts.push(`Counts as ${plainer.at(-1)}, for ${facts.tag_edge + facts.tier_edge * plainer.length} instead of ${facts.tag_edge}`);
+  if (t.counts_as) parts.push(`Counts as ${list(t.counts_as)}`);
+  if (injury || death) parts.push(`On a bad day, ${signed(injury)}% chance of a wound and ${signed(death)}% of dying`);
+  if (t.swift) parts.push("Halves the walk, if the whole team is quick");
+  if (t.slow) parts.push("Slows the team by a day");
+  if (t.forager) parts.push("Finds more food");
+  if (t.steward) parts.push({ feast: "Holds feasts when left in charge", sell: "Sells the stores when left in charge", careful: "Careful with the stores when left in charge" }[t.steward]);
+  if (t.category === "injury") parts.push("−10 to every job until treated");
+  return parts.length > 0 && h("p.quiet", {}, parts.join(". ") + ".");
+}
+
+function character() {
+  const m = person(who.id), ours = !!merc(who.id), home = ours && !view.away && !last && !view.ended;
+  const others = view.roster.filter((o) => o.id !== m.id && !o.trip);
+  const back = () => { const { id, from } = who; who = sure = null; draw(); scrollTo(0, from); document.querySelector(`[data-key="about-${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); };
+  const tag = (t, kind) => h("li", {}, h("h3", {}, h(`span.chip${kind}`, {}, t, step(t))), h("p", {}, (facts.tags[t] ?? facts.gear[t]).flavor ?? ""), does(t));
+  const wounds = new Set(m.injuries.map((i) => i.tag));
+  const group = (title, ...rest) => h("section.group", {}, h("h2", {}, title), ...rest);
+  const gear = (g) => home && !m.trip && h("div.row", {},
+    others.length > 0 && h("select", { "aria-label": `Give the ${g} to`, id: `give-${m.id}-${g}` }, h("option", { value: "" }, "Give to…"), others.map((o) => h("option", { value: o.id }, o.name))),
+    risky(`sell-${m.id}-${g}`, `Sell for ${facts.sale[g]} Supplies`, "Press again to sell", () => act({ type: "SellGear", merc_id: m.id, item: g })));
+  const orders = !home ? [] : m.id === view.captain
+    ? [others.length > 0 && !m.trip && risky("retire", "Hand on the banner", "Press again: you leave, and the Lieutenant leads", () => act({ type: "RetireCaptain" }))]
+    : [m.id !== view.lieutenant && h("button", { "data-key": `lt-${m.id}`, on: () => act({ type: "SetLieutenant", merc_id: m.id }) }, "Make Lieutenant"),
+       !m.trip && risky(`go-${m.id}`, "Let go", `Press again to let ${m.name} go`, () => act({ type: "Dismiss", merc_id: m.id }))];
+  return [
+    h("button.link", { "data-key": "leave", on: back }, "Back"),
+    h("article.sheet.person", {},
+      h("header", {}, heading(m.name + rank(m), "h1"), h("p.quiet", {}, `${pay(m)}.`), ours && m.absent && h("p", {}, m.absent)),
+      h("div.story", {}, m.about_them.map((p) => h("p.words", {}, p)),
+        (m.run > 2 || m.run < -1) && h("p.quiet", {}, `${m.run < 0 ? `${-m.run} bad trips` : `${m.run} good trips`} in a row. That can change a person.`),
+        m.past.length > 0 && [h("h2", {}, "How they changed"), h("ul.past", {}, m.past.map((p) => h("li", {}, h("span.quiet", {}, `Day ${p.day}`), " ", p.text)))]),
+      h("div.groups", {},
+        m.groups.map((g) => group(g.title, h("ul", {}, g.tags.map((t) => tag(t, wounds.has(t) ? ".wound" : ""))), g.tags.some((t) => wounds.has(t)) && home && treatment(m))),
+        m.gear.length > 0 && group("Gear", h("ul", {}, m.gear.map((g) => { const item = tag(g, ".gear"); item.append(...[gear(g)].filter(Boolean)); return item; })))),
+      (ours ? orders.some(Boolean) : true) && h("footer.row", {}, ours ? orders : hiring(m))),
+  ];
+}
+
 // ---------- drawing ----------
 
 const SCREENS = { company, town, chronicle };
 function draw() {
   const key = document.activeElement?.dataset?.key, typed = $("code")?.value, open = $("main").querySelector("details")?.open;
+  if (who && (!view || choosing || !person(who.id))) who = null;
   header();
   tabs();
   dock();
-  const body = choosing ? (making ? maker() : starts()) : last?.intro ? intro() : last ? day() : view.ended ? ending() : job ? staffing() : view.away && screen !== "chronicle" ? work() : (SCREENS[screen] ?? work)();
+  const body = who ? character() : choosing ? (making ? maker() : starts()) : last?.intro ? intro() : last ? day() : view.ended ? ending() : job ? staffing() : view.away && screen !== "chronicle" ? work() : (SCREENS[screen] ?? work)();
   $("main").replaceChildren(...body.filter(Boolean));
   if (open) $("main").querySelector("details")?.setAttribute("open", "");
   if (typed && $("code")) $("code").value = typed;
