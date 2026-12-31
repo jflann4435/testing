@@ -89,21 +89,39 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
   .badge{position:absolute;top:10px;right:14px}.bar{padding-left:max(16px,1.6vw)}
 }
 
-/* lab */
+/* lab: monster, workbench, and the hand that docks at the bottom until there is room for a third column */
 .lab{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
-.lab .stage{order:2}.lab .side{display:contents}.lab .beaker{order:1}.lab .bench{order:3}
-@media(min-width:680px) and (max-width:1159px){.lab{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:start}.lab .stage{order:0;grid-column:2;grid-row:1/4}.lab .rack,.lab .beaker,.lab .bench{grid-column:1;order:0}.lab .beaker{grid-row:1}}
-@media(min-width:1160px){.lab{grid-template-columns:minmax(250px,21fr) minmax(0,46fr) minmax(300px,27fr);align-items:start}.lab .stage{order:0}.lab .side{display:grid;gap:18px}}
-.rack .vials{display:grid;margin-top:6px}
-.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;border-bottom:3px solid #7a5238}
-.vrow button{border:0;background:none;border-radius:0}
-.vrow button:first-child{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:9px;align-items:center;text-align:start;padding:8px 6px 6px 4px;font-weight:400;line-height:1.2}
-.vrow button:first-child:hover:not(:disabled){background:var(--card)}.vrow button.in{background:var(--candle)!important;color:var(--ink)}.vrow button.in .soft{color:#4a3a1c}
-.vrow b{font-size:18px}.vrow small{display:block;font-size:15px;line-height:1.2}.vrow .n{font:700 23px/1 var(--display)}
-.vrow .buy{font-size:15px;line-height:1.1;width:60px;padding:4px;color:var(--candle)}.vrow .buy:disabled{color:#a29d92}
-.vial{width:32px;display:block}.glass{fill:#4b5263}.outline{fill:none;stroke:var(--tallow);stroke-width:2}.cork{fill:#8a5d3d;stroke:var(--tallow);stroke-width:1.4}
+@media(min-width:680px){.lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+@media(min-width:1160px){.lab{grid-template-columns:minmax(0,40fr) minmax(0,36fr) minmax(290px,24fr)}}
+.bench{background:var(--card);border-radius:3px}.bin{padding:14px 16px 16px;display:grid;gap:12px;align-content:start}
+.btabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--deep)}
+.btabs button{border:0;border-radius:3px 3px 0 0;background:none;font:700 22px/1 var(--display);min-height:50px;padding:6px;color:var(--soft)}.btabs button[aria-pressed=true],.btabs button[aria-pressed=true]:hover:not(:disabled){background:var(--card);color:var(--tallow);box-shadow:inset 0 3px 0 var(--candle)}
+.btabs i,.limbs i{font:600 16px "Grenze",serif;color:var(--candle)}
+.want,.limbs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.limbs{grid-template-columns:repeat(4,1fr)}
+.want button,.limbs button{padding:4px 2px;background:var(--ground);border-color:var(--line);font-size:17px}.want button[aria-pressed=true],.want button[aria-pressed=true]:hover:not(:disabled),.limbs button[aria-pressed=true],.limbs button[aria-pressed=true]:hover:not(:disabled){background:var(--tallow);border-color:var(--tallow);color:var(--ink)}.limbs [aria-pressed=true] i{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px}.legend span{display:inline-flex;gap:6px;align-items:center}
+.have{font:700 15px/17px "Grenze",serif;min-width:17px;padding:0 3px;border-radius:9px;background:var(--candle);color:var(--ink);text-align:center;font-style:normal}.hand .acts i,.entry .acts i{font-style:normal;font-weight:400}.grid .have{position:absolute;right:-2px;bottom:-2px;font-size:14px;line-height:15px;min-width:15px}.grid .ready{width:7px;height:7px;top:3px;right:3px}.grid .known .tagicon{margin:-4px 0 0 -4px}.grid .known .sign{width:58%;margin:-4px 0 0 -4px}.grim .want{margin-block:10px 8px}.legend .ready{position:static}
+.dim{opacity:.28}
+.greats{display:flex;flex-wrap:wrap;gap:8px}.greats button{display:flex;gap:7px;align-items:center;background:#6a4a38;border-color:#6a4a38}.greats .tagicon .flesh{fill:var(--tallow)}.greats button[aria-pressed=true]{box-shadow:0 0 0 3px var(--candle)}
+.vials{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vrow{display:flex;background:var(--ground);border-radius:3px}.vrow button{border:0;background:none;border-radius:3px}
+.vrow button:first-child{flex:1;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:7px;align-items:center;text-align:start;padding:7px;font-weight:400;line-height:1.15}
+.vrow button:first-child:hover:not(:disabled){background:var(--raise)}.vrow button.in,.vrow button.in:hover:not(:disabled){background:var(--candle);color:var(--ink)}
+.vrow b{font-size:17px;line-height:1.1;display:block}.vrow small{display:block;font-size:15px;line-height:1.15;margin-top:2px}.vrow .n{font:700 22px/1 var(--display)}
+.vrow .buy{font-size:15px;line-height:1.1;flex:0 0 44px;padding:4px 2px;color:var(--candle);border-left:2px solid var(--card);border-radius:0 3px 3px 0}.vrow .buy:disabled{color:#a29d92}
+.vial{width:32px;display:block}.vrow .vial{width:26px}.glass{fill:#4b5263}.outline{fill:none;stroke:var(--tallow);stroke-width:2}.cork{fill:#8a5d3d;stroke:var(--tallow);stroke-width:1.4}
 .in .outline,.in .cork{stroke:var(--ink)}
 .p-sulfur{fill:var(--sulfur)}.p-mercury{fill:var(--mercury)}.p-salt{fill:var(--salt)}.p-void{fill:var(--void)}.p-star{fill:var(--star)}.bubble{fill:#fffbe9;stroke:var(--ink);stroke-width:.8}.mud{fill:#5c4636}
+
+/* the hand */
+.hand{background:var(--deep);border:1px solid var(--copper);border-radius:3px;padding:12px 14px 14px;display:grid;gap:9px;align-content:start;outline:none}.hand h2{font-size:26px}.hand.dud{border-color:#8b8c9c}
+.hhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center}.hhead>:first-child:not(.vial){grid-column:1/3}.hhead .vial{width:30px}.hhead .back{font-size:16px;padding:4px 11px}
+.shut{width:44px;padding:0;display:grid;place-items:center;background:none;border-color:transparent}.shut svg,.morebtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.puts{display:grid;grid-template-columns:1fr 1fr;gap:7px}.put{display:grid;grid-template-columns:1fr auto;gap:1px 6px;text-align:start;align-content:start;padding:7px 10px;line-height:1.15;background:var(--tag);border-color:var(--tag);color:var(--ink)}.put b{font-size:18px}.put i{font-style:normal;font-size:15px}.put small{grid-column:1/-1;font-size:15px;line-height:1.15;font-weight:400}
+.put:hover:not(:disabled){background:#ebe0c0}.put.over{background:#d9a27e;border-color:#d9a27e}.put.sure,.put.sure:hover:not(:disabled){background:var(--blood);border-color:#c9505a;color:#fff3d8}.put:disabled{background:none}
+.hand .acts .go,.hand .acts button{flex:1 1 140px}
+@media(max-width:1159px){.hand{position:fixed;z-index:5;left:0;right:0;bottom:0;max-width:640px;margin:auto;max-height:62vh;overflow:auto;border-width:2px 0 0;border-color:var(--candle);border-radius:0;box-shadow:0 -10px 24px #0f0f17aa}.hand.idle{display:none}body[data-tab=lab]{padding-bottom:var(--dock,0px)}}
+@media(min-width:1160px){.hand{position:sticky;top:10px}}
 
 /* the monster in the window */
 .stage{background:var(--deep);border-radius:3px;overflow:hidden}
@@ -124,8 +142,9 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .cut{fill:none;stroke:var(--stage);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .hole{fill:var(--stage)}.eye,.glow{fill:var(--candle)}.ooze{fill:#a9b84e}.hex{fill:var(--void)}.bone{fill:var(--tallow)}.shade{fill:#16151d59}
 .wound{fill:none;stroke:#e0505c;stroke-width:6;stroke-linecap:round}.ghost{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-dasharray:7 7}
-.press{fill:transparent;cursor:pointer;stroke:transparent;stroke-width:3;transition:fill .15s}
-.press.on{stroke:var(--tallow)}.aim .press{stroke:var(--candle);stroke-dasharray:8 7;stroke-width:4}.press:hover{fill:#f2c25e55}
+.halo *{fill:var(--tallow)!important;stroke:var(--tallow)!important;stroke-width:7px!important;stroke-dasharray:none;stroke-linejoin:round;vector-effect:non-scaling-stroke}.halo .cut{fill:none!important}.halo.aim *{stroke:var(--candle)!important;fill:var(--candle)!important;stroke-width:5px!important}.halo.aim .cut{fill:none!important}
+.halo+.press,.ghost{pointer-events:auto}.press{cursor:pointer;opacity:0}.press *{fill:var(--candle)!important;stroke:var(--candle)!important;stroke-width:12px}
+@media(hover:hover){.press:hover{opacity:.3}}
 /* each part is a toe tag */
 .call{display:grid;gap:3px;text-align:start;align-content:start;background:var(--tag);color:var(--ink);border:0;border-radius:0;padding:22px 11px 9px;line-height:1.2;font-weight:400;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%,0 16px);background-image:radial-gradient(circle at 50% 11px,var(--deep) 4.5px,#0000 5.5px);position:relative}
 .call:hover:not(:disabled){background-color:#ebe0c0}.call b{font-size:19px;line-height:1.1}.call small{font-size:16px;line-height:1.2}
@@ -143,17 +162,12 @@ i.p-sulfur{background:var(--sulfur)}i.p-mercury{background:var(--mercury)}i.p-sa
 .tag.flaw{background:#5d2430;color:#ffd9d0}.tag.sym{background:var(--candle);color:var(--ink)}.tagicon{width:18px;height:18px;flex:none}.tag .tagicon .flesh{fill:var(--tallow)}.tag.sym .tagicon .flesh{fill:var(--ink)}
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts .go{flex:1 1 220px}
 
-/* beaker and bench */
-.beaker,.bench{background:var(--card);border-radius:3px;padding:16px;display:grid;gap:11px;align-content:start}
-.wells{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center}
-.well,.well:disabled{min-height:96px;width:100%;border:1.5px dashed #8b8c9c;border-radius:4px 4px 34px 34px;background:var(--ground);display:grid;place-items:center;align-content:center;font-size:16px;line-height:1.1;padding:6px 12px;color:var(--soft)}
-.well.full{border:1.5px solid var(--copper);background:var(--deep);color:var(--tallow)}.well .vial{width:36px}.plus{font:700 28px/1 var(--display)}
+/* beaker and parts */
+.wells{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.well{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;text-align:start;font-size:16px;line-height:1.1;padding:6px 10px;background:var(--ground)}.well .vial{width:26px}.plus{font:700 28px/1 var(--display)}
 .odds{display:flex;height:28px;border-radius:2px;overflow:hidden;font-size:15px;font-weight:700;line-height:28px;text-align:center;color:var(--ink)}.odds span{white-space:nowrap;overflow:hidden}
 .o-waste{background:#a9a6a0}.o-muddied{background:#c99a6c}.o-clean{background:#8fbfa6}.o-boosted{background:var(--candle)}
 .cue{background:var(--candle);color:var(--ink);border-radius:2px;padding:8px 13px}.result{background:var(--deep);border-left:4px solid var(--candle);padding:8px 13px}.result.dud{border-color:#8b8c9c}
 .check{display:flex;gap:8px;align-items:center;min-height:44px}.check input{width:22px;height:22px}
-.recipes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.recipes button{display:grid;gap:1px;text-align:start;font-size:17px;line-height:1.2;padding:7px 11px;align-content:start}
-.recipes span{display:flex;gap:6px;align-items:center}.recipes small{font-weight:400;font-size:15px;color:var(--soft)}.recipes .tagicon .flesh,.known .tagicon .flesh{fill:var(--tallow)}
 .parts{display:grid;gap:12px}.part{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:4px 12px;align-items:start}
 .limb{width:64px;height:64px;background:var(--stage);border-radius:32px 32px 2px 2px;padding:7px 5px 4px;display:block}.part p{font-size:16px;line-height:1.25}
 .part .row{display:grid;gap:8px}.row button{font-size:16px;padding:5px 12px}
@@ -181,7 +195,7 @@ i.p-sulfur{background:var(--sulfur)}i.p-mercury{background:var(--mercury)}i.p-sa
 .grid{display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:4px;margin-top:12px}.grid>*{aspect-ratio:1;border-radius:2px;display:grid;place-items:center;padding:4px;min-height:0}
 .grid button{position:relative;border:0;background:var(--card);color:var(--soft);font:700 25px/1 var(--display)}.grid button:hover{background:var(--raise)}.grid .known{background:#6a4a38;color:var(--tallow)}.grid .elixir.known{background:#7a5c26}.grid button.known:hover:not(:disabled){background:#7d5a46}
 .grid button[aria-pressed=true]{box-shadow:0 0 0 3px var(--candle)}.grid .h-sulfur{background:var(--sulfur)}.grid .h-mercury{background:var(--mercury)}.grid .h-salt{background:var(--salt)}.grid .h-void{background:var(--void)}.grid .h-star{background:var(--star)}
-.sign{width:min(30px,80%);fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.known .tagicon{width:80%;height:80%}.known .sign{width:46%;stroke:var(--tallow)}
+.sign{width:min(30px,80%);fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.known .tagicon{width:80%;height:80%}.known .tagicon .flesh{fill:var(--tallow)}.known .sign{width:46%;stroke:var(--tallow)}
 .ready{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--candle)}
 .entry{background:var(--card);border-radius:3px;padding:14px 18px;margin-top:14px;display:grid;gap:6px}.list li{padding:10px 0;border-bottom:1px solid var(--line)}.list button{margin-top:8px}
 
@@ -211,10 +225,10 @@ textarea{font:inherit;color:inherit;background:var(--deep);border:1px solid var(
 .foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;align-items:center}
 .intro{background:var(--card);border-left:4px solid var(--candle);padding:10px 18px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.intro p{flex:1 1 320px}
 #say{position:fixed;z-index:15;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);background:var(--tallow);color:var(--ink);font-weight:600;border-radius:3px;padding:10px 20px;transition:opacity .2s,transform .2s}#say.toast{opacity:1;transform:translate(-50%,0)}
-@media(max-width:679px){.rack .vials{grid-auto-flow:column;grid-auto-columns:240px;gap:12px;overflow-x:auto;margin-inline:-16px;padding:3px 16px 8px;scroll-padding:16px}
- body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}html{scroll-padding:12px 0 90px}#top{position:static}
+@media(max-width:679px){
+ body,body[data-tab=lab]{padding-bottom:calc(76px + var(--dock,0px) + env(safe-area-inset-bottom,0px))}html{scroll-padding:12px 0 90px}#top{position:static}
  nav{position:fixed;z-index:6;inset:auto 0 0;background:var(--deep);padding:5px 8px calc(5px + env(safe-area-inset-bottom,0px))}nav button{flex:1;flex-direction:column;gap:1px;font-size:16px;line-height:1.1;min-height:56px;padding:4px 2px}.badge{position:absolute;top:3px;left:calc(50% + 10px)}#say{bottom:90px}
- .stats{grid-template-columns:1fr 1fr}.name{font-size:38px}.mapbox{overflow-x:auto;margin-inline:-16px}.map{width:780px;border-radius:0}.conductor{height:36%}.conductor.l{left:0}.conductor.r{right:0}.burst{width:66px}}
+ .mapbox{overflow-x:auto;margin-inline:-16px}.map{width:780px;border-radius:0}.conductor{height:36%}.conductor.l{left:0}.conductor.r{right:0}.burst{width:66px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(pointer:coarse){button.tag,button.word{min-height:44px}}
 .alarm{display:flex;gap:7px;align-items:center;margin-top:10px}.alarm b{font:700 23px/1 var(--display);margin-right:4px}.alarm i{width:26px;height:12px;border-radius:2px;background:#3d3f50;box-shadow:inset 0 0 0 1px #8b8c9c}.alarm i.on{background:#c43a48;box-shadow:none}
@@ -240,6 +254,25 @@ textarea{font:inherit;color:inherit;background:var(--deep);border:1px solid var(
 .story{display:grid;gap:8px}.story li{border-left:2px solid var(--copper);padding-left:12px}.decree{background:var(--blood);color:#fff3d8;padding:10px 14px;font-size:20px}
 .facts b,.ways .pct{flex:none}.scene{height:192px}
 #notesbox{display:grid;gap:8px;margin-top:12px}
+
+/* stage details, folded on small screens */
+.morebtn{display:none}.abbr{display:none}.name{font-size:30px;min-height:46px}.more{display:grid;gap:12px}
+.plan{display:grid;gap:5px;margin-top:4px}.plan li{display:grid;grid-template-columns:50px 1fr;gap:8px;font-size:16px;line-height:1.25}
+@media(max-width:679px){
+ main{padding-top:10px}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.bar{padding:6px 12px}.figs{gap:0 18px}.disc{flex-basis:180px}
+ .lab{gap:10px;margin-inline:-16px}.lab .stage,.lab .bench{border-radius:0}.bin{padding:10px 10px 14px}
+ .hang{padding:6px 10px}.hang .team{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.hang .team button{flex:none}
+ .lab .blister{display:block;position:relative;padding:0}.lab .window>.figure{height:232px;padding:8px 0 0}
+ .lab .call{position:absolute;width:88px;min-height:58px;padding:17px 6px 6px;gap:1px;clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% 100%,0 100%,0 11px);background-image:radial-gradient(circle at 50% 9px,var(--deep) 3.5px,#0000 4.5px)}.lab .call .long{display:none}.lab .call b{font-size:18px;line-height:1}.lab .call small{font-size:15px;line-height:1.05}
+ .lab .c-head{left:6px;top:58px}.lab .c-body{left:6px;bottom:8px}.lab .c-arms{right:6px;top:58px}.lab .c-legs{right:6px;bottom:8px}
+ .lab .call .pips{gap:2px;margin-block:2px 0;flex-wrap:nowrap}.lab .call .pip{width:14px;height:14px;flex:0 1 14px}.lab .burst{width:52px;right:4px;top:2px}.lab .conductor{display:none}
+ .under{padding:6px 10px 12px;gap:7px}.lab .stats{grid-template-columns:repeat(6,1fr);gap:4px}.lab .stats li{display:grid;justify-items:center;border:0;line-height:1.1;font-size:15px}.lab .stats b{font-size:25px;line-height:1}.full{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.abbr{display:inline}
+ .morebtn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;text-align:start;padding:4px 10px;border-color:var(--line);background:none;font-weight:400;font-size:16px;line-height:1.2}.morebtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.morebtn[aria-expanded=true] svg{transform:rotate(180deg)}
+ .more:not(.open){display:none}
+ .hand{bottom:calc(66px + env(safe-area-inset-bottom,0px));padding:9px 12px 11px;gap:7px}.hand h2{font-size:23px}
+ .grid{gap:3px;margin-top:0}.bench .part{grid-template-columns:52px minmax(0,1fr) auto}.bench .limb{width:52px;height:56px}
+ #say{bottom:auto;top:10px}
+}
 </style>
 </head>
 <body>
@@ -1448,7 +1481,6 @@ const STAR_DETAIL = {
   arms: mirror('<path class="cut" d="M106 240C116 236 126 236 134 240"/>'),
   legs: mirror('<g class="astral"><circle cx="150" cy="357" r="5"/></g>'),
 };
-const shapeOf = (p, k) => (p?.occult ? OCCULT : p?.star ? STAR : LIMB)[k];
 const OCCULT_FACE = '<g class="eye"><ellipse cx="184" cy="92" rx="6" ry="9"/><ellipse cx="217" cy="92" rx="6" ry="9"/><ellipse cx="200" cy="66" rx="10" ry="6"/></g>';
 const FACE = '<g class="eye"><ellipse cx="184" cy="98" rx="9" ry="7"/><ellipse cx="219" cy="95" rx="6" ry="8"/></g><path class="cut" d="M182 124L190 128L198 123L207 128L217 122"/><path class="cut" d="M196 56L205 74M194 64L203 60M198 71L208 67"/>';
 const SEAM = { head: '', body: '<path class="cut" d="M200 166L198 262M191 180L208 182M190 200L207 202M190 222L206 224M191 244L206 246"/>', arms: mirror('<path class="cut" d="M114 214L144 226M118 206L114 222M128 209L123 227M139 212L134 230"/>'), legs: mirror('<path class="cut" d="M154 350L193 354M162 343L160 359M173 344L171 361M184 346L182 361"/>') };
@@ -1471,8 +1503,11 @@ function limb(part) {
 }
 const layered = (inner, glow) => `<g class="rim ${glow}" transform="translate(-4 -3)">${inner}</g><g class="flesh">${inner}</g>`;
 
+// Highlight a part by the shape it has now, growths and all: a thick outline behind, then the part again on top.
+const outlined = (part, k, aim) => { const g = part ? limb(part) : LIMB[k]; return `<g class="halo ${aim ? 'aim' : ''}">${g}</g>${part ? `<g class="flesh">${g}</g>` : ''}`; };
+
 /* A whole monster. `parts` maps slot to part or null; missing parts show as dashed outlines. */
-function monsterSvg(parts, { huge = false, label = 'Monster silhouette', cls = '', hot = null, kaiju = false } = {}) {
+function monsterSvg(parts, { huge = false, label = 'Monster silhouette', cls = '', hot = null, aim = false, kaiju = false } = {}) {
   const order = ['legs', 'body', 'arms', 'head'];
   const inner = order.map(k => (parts[k] ? limb(parts[k]) : '')).join('');
   const ghost = order.map(k => (parts[k] ? '' : `<g class="ghost">${LIMB[k]}</g>`)).join('');
@@ -1480,7 +1515,7 @@ function monsterSvg(parts, { huge = false, label = 'Monster silhouette', cls = '
   const glow = all.some(p => p.occult) ? 'void' : all.some(p => p.star) ? 'star' : '';
   // At kaiju size the city comes up to its ankles.
   const town = kaiju ? '<path class="town" d="M6 456V430H22V418H38V436H50L58 410L66 436V444H88V426H108V440H124V456ZM276 456V438H292V422H306V432L320 418L334 432V444H346V406H352V396H358V406H364V440H380V426H396V456Z"/>' : '';
-  return `<svg class="figure ${cls}" viewBox="${huge ? '0 0 400 460' : '0 56 400 404'}" role="img" aria-label="${label}"><ellipse class="shade" cx="200" cy="440" rx="${huge ? 150 : 118}" ry="13"/><g transform="translate(200 440)scale(${k})translate(-200 -438)">${ghost}${layered(inner, glow)}${hot ? order.map(o => `<g class="press ${hot === o ? 'on' : ''}" data-act="limb" data-v="${o}">${shapeOf(parts[o], o)}</g>`).join('') : ''}</g>${town}</svg>`;
+  return `<svg class="figure ${cls}" viewBox="${huge ? '0 0 400 460' : '0 56 400 404'}" role="img" aria-label="${label}"><ellipse class="shade" cx="200" cy="440" rx="${huge ? 150 : 118}" ry="13"/><g transform="translate(200 440)scale(${k})translate(-200 -438)">${ghost}${layered(inner, glow)}${hot ? (aim ? order : [hot]).map(o => outlined(parts[o], o, aim)).join('') + order.map(o => `<g class="press" data-act="limb" data-v="${o}">${parts[o] ? limb(parts[o]) : LIMB[o]}</g>`).join('') : ''}</g>${town}</svg>`;
 }
 const BOX = { head: '118 20 164 142', body: '84 110 232 212', arms: '50 136 300 262', legs: '112 270 176 184' };
 const partSvg = part => `<svg class="limb" viewBox="${BOX[part.slot]}" aria-hidden="true">${layered(limb(part), part.occult ? 'void' : part.star ? 'star' : '')}</svg>`;
@@ -1615,6 +1650,14 @@ const SCENARIOS = {
   mixing: { name: 'Mixing bench', look: 'Every base, some waste, and all five principles. Try pairs, repeats and finished mixtures.', make() {
     const s = E.newGame(102, 7); s.occult = s.star = s.chapel = s.county = s.crater = 1; s.night = 12; s.cash = 2000; s.waste = 3; s.upgrades.supplier = 1;
     shelf(s, ...E.BASE_IDS.flatMap(k => [k, k, k]), 'mars+lead', 'mars+cinnabar'); learn(s, 'mars+lead', 'mars+cinnabar'); return s; } },
+  midlab: { name: 'Midgame lab', look: 'Night 27, a full shelf and most of the grimoire. Find a mixture you already have, then make one you don’t. Is anything still awkward on a phone?', make() {
+    const s = E.newGame(113, 7), m = build(s, 'Big Doris', { head: [v('mars+cinnabar'), v('cinnabar+hartshorn')], body: [v('mars+lead', 2), v('cinnabar')], arms: [v('mars+hartshorn', 2), v('mars+ichor'), v('mars')], legs: [v('quicksilver+hartshorn', 2), v('mars+quicksilver')] });
+    m.missions = 22; s.night = 27; s.cash = 3200; s.waste = 2; s.discovery = 20; s.chapel = 6; s.county = 14; s.crater = 17; s.occult = 20; s.star = 25; s.upgrades = { tissue: 5, supplier: 8, sutures: 14 };
+    learn(s, ...Object.values(E.KINDS).filter(k => ['reaction', 'elixir'].includes(k.type) && !['cinnabar+ichor', 'lead+starjelly', 'ichor+starjelly'].includes(k.id)).map(k => k.id), 'rubedo');
+    shelf(s, 'mars', 'mars', 'vitriol', 'cinnabar', 'cinnabar', 'quicksilver', ['lead', 2], 'ichor', 'starjelly', ['mars+lead', 2], 'mars+lead', 'mars+cinnabar', 'mars+cinnabar', 'quicksilver+lead', 'cinnabar+hartshorn', 'vitriol+quicksilver', ['quicksilver+hartshorn', 3], 'lead+ichor', 'mars+starjelly', 'rubedo');
+    const n = E.addMonster(s); n.name = 'Second Gerald'; n.missions = 4; E.SLOTS.forEach(k => { n.parts[k] = E.newPart(s, k, 2).id; });
+    for (let i = 0; i < 7; i++) E.newPart(s, undefined, 2);
+    E.newStarPart(s); E.newStarPart(s); return s; } },
   limit: { name: 'Over the limit', look: 'Every part is full. Force another mutagen in. Is the 50/50 warning clear before you commit?', make() {
     const s = E.newGame(103, 3); build(s, 'Overfull', SOLID); shelf(s, 'mars', 'lead', 'vitriol', 'cinnabar+hartshorn'); s.night = 5; return s; } },
   army: { name: 'The army has moved in', where: 'docks', look: 'The Docks are garrisoned. Try waiting, striking elsewhere, or a Distraction in the Suburbs. Then Terrorize three nights running and watch the alarm.', make() {
@@ -1689,7 +1732,7 @@ const OPENED = {
   crater: ['Something fell.', 'There is a crater beyond the farmland, and it is still glowing. It’s on your map now.'],
 };
 let S, U, mine = null, remarks = '';   // mine: the player's own game, set aside while a test scenario runs
-const freshUi = () => ({ tab: 'lab', wells: [null, null], waste: false, last: null, sure: null, monster: S.monsters[0]?.id ?? null, team: [], where: 'docks', cell: null, modal: null, hint: null, scroll: {}, opener: null, slot: 'head' });
+const freshUi = () => ({ tab: 'lab', wells: [null, null], waste: false, last: null, sure: null, monster: S.monsters[0]?.id ?? null, team: [], where: 'docks', cell: null, modal: null, hint: null, scroll: {}, opener: null, slot: 'head', bench: S.guide === 1 ? 'vials' : 'grimoire', page: null, want: null, more: false });
 
 /* ---------- small pieces ---------- */
 const statList = (o, joiner = ', ') => Object.entries(o).filter(([, n]) => n).map(([k, n]) => `${cap(k)} ${sign(n)}`).join(joiner);
@@ -1749,50 +1792,101 @@ function limbPreview(p, v) {   // what this vial would do to this part
   const extra = [...next.tags.filter(t => !now.tags.includes(t)), next.state && next.state !== 'settled' && next.state !== now.state ? cap(next.state) : ''];
   return `${[statList(diff) || 'No stat change', ...extra].filter(Boolean).join(' · ')}${c.forced ? '. Over the limit: 50% dissolves' : ''}`;
 }
-// Mixtures already in the grimoire, one press from the beaker. Missing bases are bought on the way.
-function recipes(withKind) {
-  const known = Object.keys(S.grimoire).filter(k => !withKind || E.KINDS[k].from.includes(withKind));
-  if (!known.length) return '';
-  const rows = known.map(k => ({ k, n: E.recipeNeed(S, k) })).sort((x, y) => y.n.ok - x.n.ok || x.n.cost - y.n.cost);
-  return `<div><p><b>${withKind ? 'Known mixes with this' : 'Recipes you know'}</b></p><div class="recipes">${rows.map(({ k, n }) => btn('load', `<span>${E.KINDS[k].tags[0] ? tagSvg(E.KINDS[k].tags[0]) : ''}${E.KINDS[k].name}</span><small>${n.ok ? (n.cost ? `Buy ${n.buy.map(b => E.BASES[b].short).join(', ')}, ${money(n.cost)}` : 'Ready') : n.why}</small>`, { data: `data-v="${k}"`, id: `load-${k.replace('+', '-')}`, off: !n.ok })).join('')}</div></div>`;
+/* The hand: whatever you are holding, or the grimoire page you have open. On a phone it docks above the menu, so every choice stays under the thumb. */
+const SHORT = { strength: 'Str', agility: 'Agi', armor: 'Arm', damage: 'Dmg', intelligence: 'Int', grasp: 'Grasp' };
+const stockOf = kind => {   // free vials of one kind, best first
+  const groups = new Map();
+  for (const v of S.vials) if (v.kind === kind && !U.wells.includes(v.id)) { const k = `${v.grade}${v.muddied}`; (groups.get(k) || groups.set(k, []).get(k)).push(v); }
+  return [...groups.values()].sort((x, y) => x[0].muddied - y[0].muddied || y[0].grade - x[0].grade);
+};
+const gradeWord = v => `${v.muddied ? 'muddied' : 'grade'} ${E.ROMAN[v.grade]}`;
+// What you can do with one kind of mutagen: take what you have first, then refine it, then make more.
+function kindActions(K) {
+  const have = stockOf(K.id), known = K.type === 'base' || S.grimoire[K.id], held = U.wells.some(Boolean);
+  const out = have.map((g, i) => btn('take', `${held ? 'Add' : 'Take'} ${have.length > 1 || g[0].grade > 1 || g[0].muddied ? gradeWord(g[0]) : 'one'} <i>×${g.length}</i>`, { cls: i ? '' : 'go', data: `data-v="${g.map(v => v.id).join()}"`, id: `take-${i}` }));
+  const pair = have.find(g => g.length > 1 && g[0].grade < 3 && !g[0].muddied);
+  if (pair) out.push(btn('refine', `Refine two into grade ${E.ROMAN[pair[0].grade + 1]}`, { data: `data-v="${pair[0].id},${pair[1].id}"`, id: 'refine' }));
+  if (K.type === 'base') { const cost = E.vialPrice(K.id), left = E.vialsPerNight(S) - S.bought; out.push(btn('buyvial', left ? `Buy one, ${money(cost)}` : 'Supplier is out tonight', { cls: have.length ? '' : 'go', data: `data-v="${K.id}"`, id: 'entry-act', off: !left || S.cash < cost })); }
+  else { const n = E.recipeNeed(S, K.id); out.push(btn('load', loadLabel(n, known ? (have.length ? 'Mix another' : 'Mix one') : 'Try this pair'), { cls: have.length ? '' : 'go', data: `data-v="${K.id}"`, id: 'entry-act', off: !n.ok })); }
+  return `<div class="acts">${out.join('')}</div>`;
 }
-function beaker() {
-  const [a, b] = U.wells.map(vialById);
-  const well = (v, i) => `<button type="button" class="well ${v ? 'full' : ''}" id="well-${i}" data-act="unwell" data-v="${i}" ${v ? `aria-label="Take ${E.vialName(v)} out of the beaker"` : 'disabled'}>${v ? `${vialSvg(v)}<b>${E.vialName(v)}</b>` : 'Pick a vial'}</button>`;
-  let mid = `<p class="soft">Pick one vial to inject it, or two to mix them.</p>${recipes(null)}`;
-  if (a && b) {
+function pageText(K) {
+  const names = K.from.map(k => E.KINDS[k].name).join(' + ');
+  if (K.type !== 'base' && !S.grimoire[K.id]) return `<p>${names}</p><p class="soft">${K.type === 'elixir' ? 'They share a principle, so expect an elixir.' : 'Different principles, so expect a reaction.'}</p>`;
+  return `<p>${kindLine({ kind: K.id, grade: 1 })}${K.perk ? `. ${K.perk}` : ''}</p><p class="soft small">${K.type === 'base' ? '' : `${names}. `}${principles(K.id)}, ${K.volatile ? 'Volatile' : 'Fixed'}</p>`;
+}
+const pageName = K => (K.type === 'base' || S.grimoire[K.id] ? K.name : 'Unwritten');
+// Where the vial in your hand could go, and what it would do there.
+function puts(v) {
+  const m = monster();
+  if (!m) return btn('newmonster', 'Start a new monster to inject', { id: 'puts-new' });
+  const soak = S.upgrades.bath && E.suffuseCheck(S, m);
+  return `<p class="ask"><b>Inject ${esc(m.name)}</b>, or pick a second vial to mix</p><div class="puts">${E.SLOTS.map(k => {
+    const p = m.parts[k] && E.freshPart(S, m.parts[k]), c = p && E.injectCheck(S, p), sure = p && U.sure === p.id;
+    return btn('limb', `<b>${sure ? 'Force it in?' : cap(k)}</b>${p ? `<i>${p.vials.length}/${E.capacity(S, p)}</i>` : ''}<small>${sure ? 'Half the time it dissolves. Press again to risk it.' : p ? limbPreview(p, v) : 'Nothing attached'}</small>`, { cls: `put ${sure ? 'sure' : c?.forced ? 'over' : ''}`, data: `data-v="${k}"`, id: `put-${k}`, off: !p || !c.ok });
+  }).join('')}</div>${S.upgrades.bath ? btn('suffuse', soak.ok ? `Soak the whole body, ${money(E.SUFFUSE_FEE)}` : `Suffusion Bath: ${soak.why}`, { id: 'suffuse', off: !soak.ok }) : ''}`;
+}
+function hand() {
+  const [a, b] = U.wells.map(vialById), l = U.last, K = U.page && E.KINDS[U.page];
+  const shut = label => btn('dismiss', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg>', { cls: 'shut', id: 'dismiss', data: `aria-label="${label}"` });
+  const well = (v, i) => btn('unwell', `${vialSvg(v)}<span>${E.vialName(v)}</span>`, { cls: 'well', id: `well-${i}`, data: `data-v="${i}" aria-label="Put ${E.vialName(v)} back on the shelf"` });
+  let cls = '', body;
+  if (K) {
+    body = `<div class="hhead">${vialSvg({ kind: K.id, grade: 1 })}<h2>${pageName(K)}</h2>${shut('Close this page')}</div>${a ? `<p class="small soft">Already in your hand: ${E.vialName(a)}${b ? ` and ${E.vialName(b)}` : ''}</p>` : ''}${pageText(K)}${kindActions(K)}`;
+  } else if (a && b) {
     const plan = E.planMix(a, b);
-    if (!plan.ok) mid = `<p>${plan.why}</p>`;
+    body = `<div class="wells">${well(a, 0)}<span class="plus">+</span>${well(b, 1)}</div>`;
+    if (!plan.ok) body += `<p>${plan.why} Press one to put it back.</p>`;
     else {
       const risk = E.mixRisk(S, a, b, U.waste), sureWaste = plan.rule === 'clash' && S.clashes[[a.kind, b.kind].sort().join(' ')];
-      mid = `<p><b>${RULE[plan.rule]}.</b> ${foretell(a, b, plan)}</p>
-        ${sureWaste ? '' : oddsBar(risk)}
+      body += `<p><b>${RULE[plan.rule]}.</b> ${foretell(a, b, plan)}</p>${sureWaste ? '' : oddsBar(risk)}
         ${S.waste && risk.volatile || U.waste ? `<label class="check"><input type="checkbox" id="use-waste" data-act="waste" ${U.waste ? 'checked' : ''}> Add 1 Caput Mortuum to make it safe (you have ${S.waste})</label>` : ''}
         ${btn('mix', 'Mix them', { cls: 'go', id: 'mix' })}`;
     }
-  } else if (a || b) mid = `<p class="cue"><b>Now press a limb</b> on ${monster() ? esc(monster().name) : 'a monster'} to inject it, or pick a second vial to mix.</p>` + recipes((a || b).kind);
-  const l = U.last;
-  const out = l ? `<div class="result ${l.dud ? 'dud' : ''}" role="status"><b>${l.head}</b><br>${l.text}</div>` : '';
-  return `<section class="beaker" aria-label="Beaker"><h2>Beaker</h2><div class="wells">${well(a, 0)}<span class="plus">+</span>${well(b, 1)}</div>${out}${mid}</section>`;
+  } else if (a) {
+    body = `<div class="hhead">${vialSvg(a)}<div ${l ? 'role="status"' : ''}><h2>${l ? l.head : E.vialName(a)}</h2><p class="small">${l ? l.text : kindLine(a)}</p></div>${btn('unwell', 'Put back', { id: 'well-0', data: 'data-v="0"', cls: 'back' })}</div>${puts(a)}`;
+  } else if (l) { cls = l.dud ? 'dud' : ''; body = `<div class="hhead"><div role="status"><h2>${l.head}</h2><p>${l.text}</p></div>${shut('Dismiss')}</div>`; }
+  else { cls = 'idle'; body = '<h2>Beaker</h2><p class="soft">Open a page of the grimoire, or pick a vial. One can be injected, and two can be mixed.</p>'; }
+  return `<section class="hand ${cls}" id="hand" tabindex="-1" aria-label="Beaker">${body}</section>`;
 }
-function vialShelf() {
+/* The bench: grimoire, vials and parts share one panel. */
+const wants = kind => !U.want || (E.KINDS[kind].stats[U.want] || 0) > 0;
+const wantRow = () => `<div class="want" role="group" aria-label="Show what raises a stat">${E.STATS.map(k => btn('want', SHORT[k], { data: `data-v="${k}" aria-pressed="${U.want === k}" aria-label="Show what raises ${k}"`, id: `want-${k}` })).join('')}</div>`;
+function grid() {
+  const bases = E.knownBases(S), head = k => `<span class="h-${E.BASES[k].p}" title="${E.BASES[k].name}">${signSvg(k)}</span>`;
+  const cell = (a, b) => {
+    const kind = a === b ? a : E.pairKey(a, b), K = E.KINDS[kind], known = a === b || S.grimoire[kind], n = S.vials.filter(v => v.kind === kind).length;
+    const ready = a !== b && E.recipeNeed(S, kind).ids.length === 2, dim = U.want && !(known && wants(kind));
+    return `<button type="button" data-act="cell" data-v="${kind}" id="cell-${a}-${b}" aria-pressed="${U.cell === kind}" class="${known ? 'known' : ''} ${K.type === 'elixir' ? 'elixir' : ''} ${dim ? 'dim' : ''}" aria-label="${E.BASES[a].name} and ${E.BASES[b].name}${known ? `: ${K.name}` : ', unknown'}${n ? `, ${n} on the shelf` : ''}">${a === b ? signSvg(a) : known ? (K.tags[0] ? tagSvg(K.tags[0]) : 'E') : '?'}${ready && !n ? '<i class="ready"></i>' : ''}${n ? `<i class="have">${n}</i>` : ''}</button>`;
+  };
+  return `<div class="grid" style="--n:${bases.length + 1}"><span></span>${bases.map(head).join('')}${bases.map(a => head(a) + bases.map(b => cell(a, b)).join('')).join('')}</div>`;
+}
+function bookBench() {
+  const greats = Object.keys(E.GREAT).filter(k => S.grimoire[k]);
+  return `${wantRow()}${grid()}<p class="soft small legend"><span><i class="have">2</i> on your shelf</span><span><i class="ready"></i> ingredients on your shelf</span></p>
+    ${greats.length ? `<div class="greats">${greats.map(k => { const n = S.vials.filter(v => v.kind === k).length; return btn('cell', `${tagSvg(E.KINDS[k].tags[0])}<span>${E.KINDS[k].name}</span>${n ? `<i class="have">${n}</i>` : ''}`, { data: `data-v="${k}" aria-pressed="${U.cell === k}"`, id: `great-cell-${k}`, cls: U.want && !wants(k) ? 'dim' : '' }); }).join('')}</div>` : ''}`;
+}
+function vialBench() {
   const groups = new Map(), left = E.vialsPerNight(S) - S.bought;
   for (const v of S.vials) { const k = `${v.kind}|${v.grade}|${v.muddied}`; (groups.get(k) || groups.set(k, []).get(k)).push(v); }
   for (const k of E.knownBases(S)) if (!groups.has(`${k}|1|false`)) groups.set(`${k}|1|false`, [{ kind: k, grade: 1, muddied: false, none: true }]);
-  const order = Object.keys(E.KINDS);
-  const rows = [...groups.values()].sort((x, y) => order.indexOf(x[0].kind) - order.indexOf(y[0].kind) || x[0].grade - y[0].grade);
-  return `<section class="rack" aria-label="Vials"><h2>Vials</h2><p class="soft small">${left ? `${left} more for sale tonight` : 'Supplier is out until tomorrow'}${S.waste ? `. Caput Mortuum: ${S.waste}` : ''}</p>
-    <div class="vials">${rows.map(g => {
-      const v = g[0], k = E.KINDS[v.kind], price = E.vialPrice(v.kind), used = g.some(x => U.wells.includes(x.id));
-      const shop = k.type === 'base' && v.grade === 1 && !v.muddied ? btn('buyvial', `+1 for ${money(price)}`, { cls: 'buy', data: `data-v="${v.kind}" aria-label="Buy ${k.name} for ${money(price)}"`, id: `shelf-${v.kind}`, off: !left || S.cash < price }) : '';
-      return `<div class="vrow ${v.none ? 'none' : ''}"><button type="button" ${v.none ? 'disabled' : ''} data-act="pick" data-v="${g.map(x => x.id).join()}" id="vial-${v.kind.replace('+', '-')}-${v.grade}${v.muddied ? 'm' : ''}" class="${used ? 'in' : ''}" aria-pressed="${used}">${vialSvg(v)}<span><b>${k.type === 'base' ? E.BASES[v.kind].short : E.vialName(v)}</b><small>${kindLine(v)}</small><small class="soft">${principles(v.kind)}${k.volatile ? ', Volatile' : ', Fixed'}</small></span><span class="n">×${v.none ? 0 : g.length}</span></button>${shop}</div>`;
-    }).join('')}</div></section>`;
+  const order = Object.keys(E.KINDS), rows = [...groups.values()].filter(g => wants(g[0].kind)).sort((x, y) => order.indexOf(x[0].kind) - order.indexOf(y[0].kind) || y[0].grade - x[0].grade);
+  const row = g => {
+    const v = g[0], k = E.KINDS[v.kind], price = E.vialPrice(v.kind), used = g.some(x => U.wells.includes(x.id));
+    const shop = k.type === 'base' && v.grade === 1 && !v.muddied ? btn('buyvial', `+1<br>${money(price)}`, { cls: 'buy', data: `data-v="${v.kind}" aria-label="Buy ${k.name} for ${money(price)}"`, id: `shelf-${v.kind}`, off: !left || S.cash < price }) : '';
+    return `<div class="vrow ${v.none ? 'none' : ''}"><button type="button" ${v.none ? 'disabled' : ''} data-act="pick" data-v="${g.map(x => x.id).join()}" id="vial-${v.kind.replace('+', '-')}-${v.grade}${v.muddied ? 'm' : ''}" class="${used ? 'in' : ''}" aria-pressed="${used}">${vialSvg(v)}<span><b>${k.type === 'base' ? E.BASES[v.kind].short + (v.grade > 1 || v.muddied ? `, ${gradeWord(v)}` : '') : E.vialName(v)}</b><small>${kindLine(v)}</small></span><span class="n">${v.none ? 0 : g.length}</span></button>${shop}</div>`;
+  };
+  const base = rows.filter(g => E.KINDS[g[0].kind].type === 'base'), made = rows.filter(g => E.KINDS[g[0].kind].type !== 'base');
+  return `${wantRow()}${made.length ? `<h3>Mixtures</h3><div class="vials">${made.map(row).join('')}</div>` : ''}
+    <h3>Ingredients</h3><p class="soft small">${left ? `${left} more for sale tonight` : 'Supplier is out until tomorrow'}${S.waste ? `. Caput Mortuum: ${S.waste}` : ''}</p><div class="vials">${base.map(row).join('')}</div>`;
+}
+function bench() {
+  const tabs = [['grimoire', 'Grimoire', 0], ['vials', 'Vials', S.vials.length], ['parts', 'Parts', E.shelf(S).length]];
+  return `<section class="bench" aria-label="Workbench"><div class="btabs" role="group" aria-label="Workbench">${tabs.map(([id, n, c]) => btn('bench', `${n}${c ? ` <i>${c}</i>` : ''}`, { data: `data-v="${id}" aria-pressed="${U.bench === id}"`, id: `bench-${id}` })).join('')}</div><div class="bin">${{ grimoire: bookBench, vials: vialBench, parts: partsBox }[U.bench]()}</div></section>`;
 }
 function monsterTabs(act, on) {
   return `<div class="team">${S.monsters.map(m => `<button type="button" data-act="${act}" data-v="${m.id}" id="${act}-${m.id}" aria-pressed="${on(m)}">${esc(m.name)}</button>`).join('')}${act === 'monster' && S.monsters.length < E.MAX_MONSTERS ? btn('newmonster', 'New monster', { id: 'newmonster' }) : ''}</div>`;
 }
-const sheetOfStats = info => `<ul class="stats">${E.STATS.map(k => `<li><span>${cap(k)}</span><b>${info.stats[k]}</b></li>`).join('')}</ul>
-  <div class="tags">${info.tags.map(tagChip).join('')}${info.sympathies.map(id => `<span class="tag sym">${E.SYMPATHIES[id].name}</span>`).join('')}</div>`;
 const burst = n => `<svg class="burst" viewBox="-50 -50 100 100" role="img" aria-label="${n} missions survived"><path d="${Array.from({ length: 36 }, (_, i) => { const a = i * Math.PI / 18, q = 43 + 3 * Math.sin(i * 1.9) + 2.5 * Math.cos(i * 0.8); return `${i ? 'L' : 'M'}${(Math.sin(a) * q).toFixed(1)} ${(-Math.cos(a) * q).toFixed(1)}`; }).join('')}Z"/><text y="4">${n}</text><text class="u" y="20">${n === 1 ? 'mission' : 'missions'}</text></svg>`;
 // The laboratory window. The lightning only shows for a moment, when an injection takes hold.
 const conductor = side => `<svg class="conductor ${side}" viewBox="0 0 60 200" aria-hidden="true"><path class="rod" d="M27 40H33V176H27Z"/><path class="coil" d="M20 74H40M18 86H42M18 98H42M18 110H42M18 122H42M18 134H42M18 146H42M20 158H40"/><path class="rod" d="M12 176H48L54 200H6Z"/><circle class="ball" cx="30" cy="26" r="17"/><path class="glint" d="M20 24C21 17 26 13 32 13"/></svg>`;
@@ -1803,26 +1897,23 @@ const tower = inner => `<div class="window ${U.struck ? 'struck' : ''}"><svg cla
     <path class="lead" d="M14 168H526M108 360V82M432 360V82M108 168L14 262M108 262L14 356M14 168L108 262M14 262L108 356M526 168L432 262M526 262L432 356M432 168L526 262M432 262L526 356"/><path class="frame" d="M14 360V168C20 88 140 34 270 6C400 34 520 88 526 168V360"/></svg>${conductor('l')}${conductor('r')}${inner}</div>`;
 function callout(m, k) {
   const p = m && m.parts[k] ? E.freshPart(S, m.parts[k]) : null, [a, b] = U.wells.map(vialById), v = a && b ? null : a || b;
-  if (!p) return `<button type="button" class="call c-${k}" data-act="limb" data-v="${k}" id="call-${k}" aria-pressed="${U.slot === k}"><b>No ${k}</b><small>Choose one</small></button>`;
+  if (!p) return `<button type="button" class="call c-${k}" data-act="limb" data-v="${k}" id="call-${k}" aria-pressed="${U.slot === k}"><b>No ${k}</b><small>Choose</small></button>`;
   const sure = U.sure === p.id, info = E.partInfo(p), n = E.capacity(S, p);
   const pips = `<span class="pips">${Array.from({ length: Math.max(n, p.vials.length) }, (_, i) => (p.vials[i] ? `<span class="pip on">${E.KINDS[p.vials[i].kind].principles.map(x => `<i class="p-${x}"></i>`).join('')}</span>` : '<span class="pip"></span>')).join('')}</span>`;
   const text = sure ? 'Half the time it dissolves. Press again to risk it.' : v ? limbPreview(p, v) : Object.entries(info.stats).filter(([, x]) => x).map(([q, x]) => `${cap(q)} ${x}`).join(', ');
-  return `<button type="button" class="call c-${k} ${v ? 'target' : ''} ${sure ? 'sure' : ''}" data-act="limb" data-v="${k}" id="call-${k}" aria-pressed="${U.slot === k}"><b>${sure ? 'Force it in?' : v ? `Inject ${k}` : E.SLOT_INFO[k].name}</b>${pips}<small>${text}</small>${p.wounded ? '<small class="warn">Wounded</small>' : ''}${p.unstable ? '<small class="warn">Unstable</small>' : ''}</button>`;
+  return `<button type="button" class="call c-${k} ${v ? 'target' : ''} ${sure ? 'sure' : ''}" data-act="limb" data-v="${k}" id="call-${k}" aria-pressed="${U.slot === k}"><b>${sure ? 'Force?' : E.SLOT_INFO[k].name}</b>${pips}<small class="long">${text}</small>${p.wounded ? '<small class="warn">Wounded</small>' : ''}${p.unstable ? '<small class="warn">Unstable</small>' : ''}</button>`;
 }
-// Whole-body suffusion, once the bath is installed.
-function bath(m) {
-  if (!S.upgrades.bath) return '';
-  const held = U.wells.map(vialById).filter(Boolean), v = held.length === 1 ? held[0] : null, c = E.suffuseCheck(S, m);
-  return `<div class="bath"><p><b>Suffusion Bath.</b> ${m.suffusion ? `Soaked in ${E.vialName(m.suffusion)}, at double strength. A new soak replaces it.` : 'One mutagen through the whole body, at double strength.'}</p>${btn('suffuse', !c.ok ? c.why : v ? `Soak in ${E.vialName(v)}, ${money(E.SUFFUSE_FEE)}` : 'Pick one vial to soak it in', { id: 'suffuse', off: !c.ok || !v })}</div>`;
-}
+const bath = m => (S.upgrades.bath ? `<p class="small"><b>Suffusion Bath.</b> ${m.suffusion ? `Soaked in ${E.vialName(m.suffusion)}, at double strength. A new soak replaces it.` : 'Take any vial and you can soak the whole body in it, at double strength.'}</p>` : '');
 function stage() {
   const m = monster();
   if (!m) return `<section class="stage" aria-label="Your monster"><div class="hang"><h2>Empty slab</h2></div><div class="blister">${tower(monsterSvg({}, { label: 'Empty outline of a monster' }))}</div>${btn('newmonster', 'Start a new monster', { cls: 'go', id: 'newmonster' })}</section>`;
-  const info = E.monsterInfo(S, m), whole = E.isWhole(m);
-  return `<section class="stage" aria-label="Your monster"><div class="hang">${monsterTabs('monster', x => x === m)}<input class="name" id="name" maxlength="24" value="${esc(m.name)}" aria-label="Monster’s name" autocomplete="off"></div>
-    <div class="blister ${U.wells.filter(Boolean).length === 1 ? 'aim' : ''}">${tower(figure(m, { hot: U.slot }) + burst(m.missions))}${E.SLOTS.map(k => callout(m, k)).join('')}</div>
-    <div class="under">${sheetOfStats(info)}${info.sympathies.map(id => `<p class="small"><b>${E.SYMPATHIES[id].name}:</b> ${E.SYMPATHIES[id].text}</p>`).join('')}
-    ${bath(m)}<div class="acts">${whole ? btn('sendoff', `Send ${esc(m.name)} into the city`, { cls: 'go', id: 'sendoff' }) : '<p><b>Missing parts.</b> Press an empty spot to attach one.</p>'}${btn('dismantle', 'Take apart', { cls: 'plain', id: 'dismantle' })}</div></div></section>`;
+  const info = E.monsterInfo(S, m), whole = E.isWhole(m), names = [...info.sympathies.map(id => E.SYMPATHIES[id].name), ...info.tags];
+  return `<section class="stage" aria-label="Your monster"><div class="hang">${monsterTabs('monster', x => x === m)}</div>
+    <div class="blister">${tower(figure(m, { hot: U.slot, aim: U.wells.filter(Boolean).length === 1 && !U.page }) + burst(m.missions))}${E.SLOTS.map(k => callout(m, k)).join('')}</div>
+    <div class="under"><ul class="stats">${E.STATS.map(k => `<li><span><span class="full">${cap(k)}</span><span class="abbr" aria-hidden="true">${SHORT[k]}</span></span><b>${info.stats[k]}</b></li>`).join('')}</ul>
+    ${btn('more', `<span>${names.join(', ') || 'No tags yet'}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9L12 16L19 9"/></svg>`, { cls: 'morebtn', id: 'more', data: `aria-expanded="${U.more}" aria-label="Tags, name and whole-body effects"` })}
+    <div class="more ${U.more ? 'open' : ''}"><input class="name" id="name" maxlength="24" value="${esc(m.name)}" aria-label="Monster’s name" autocomplete="off"><div class="tags">${info.tags.map(tagChip).join('')}${info.sympathies.map(id => `<span class="tag sym">${E.SYMPATHIES[id].name}</span>`).join('')}</div>${info.sympathies.map(id => `<p class="small"><b>${E.SYMPATHIES[id].name}:</b> ${E.SYMPATHIES[id].text}</p>`).join('')}${bath(m)}<div>${btn('dismantle', 'Take apart', { cls: 'plain', id: 'dismantle' })}</div></div>
+    <div class="acts">${whole ? btn('sendoff', `Send ${esc(m.name)} into the city`, { cls: 'go', id: 'sendoff' }) : '<p><b>Missing parts.</b> Press an empty spot to attach one.</p>'}</div></div></section>`;
 }
 const STATE_TEXT = { quintessence: 'Quintessence: all five principles, +3 to every raised stat', communion: 'Communion: four principles, +2 to every raised stat', excess: 'Excess: +2 to its best raised stat', balance: 'Balance: +1 to every raised stat', settled: 'Settled: two principles, no extra effect' };
 function partCard(p, controls) {
@@ -1837,12 +1928,12 @@ function partCard(p, controls) {
     <div class="row">${controls}</div></li>`;
 }
 function partsBox() {
-  const m = monster(), k = U.slot, p = slots(m)[k], spare = E.shelf(S), mine = spare.filter(x => x.slot === k), rest = spare.length - mine.length;
+  const m = monster(), k = U.slot, p = slots(m)[k], spare = E.shelf(S), mine = spare.filter(x => x.slot === k);
   const healBtn = x => (x.wounded ? btn('heal', `Heal, $${E.PRICES.heal}`, { data: `data-v="${x.id}"`, id: `heal-${x.id}`, off: S.cash < E.PRICES.heal }) : '');
-  return `<section class="bench" aria-label="Part bench"><h2>${E.SLOT_INFO[k].name}</h2><ul class="parts">${p ? partCard(p, healBtn(p) + btn('detach', 'Remove', { data: `data-v="${k}"`, id: `detach-${k}` })) : '<li class="soft">Nothing attached.</li>'}</ul>
-    <h3>Spare ${k === 'head' ? 'heads' : k === 'body' ? 'bodies' : k}</h3><ul class="parts">${mine.map(x => partCard(x, healBtn(x) + (m ? btn('attach', p ? 'Swap in' : 'Attach', { data: `data-v="${x.id}"`, id: `attach-${x.id}` }) : ''))).join('')}${btn('buypart', `${E.partPrice(S) ? `Buy a plain one, ${money(E.partPrice(S))}` : 'Take a plain one, free'}`, { data: `data-v="${k}"`, id: 'bench-buy', off: S.cash < E.partPrice(S) })}</ul>${rest ? `<p class="soft small">${rest} other spare part${rest > 1 ? 's' : ''}. Press another limb to see them.</p>` : ''}</section>`;
+  return `<div class="limbs" role="group" aria-label="Which part">${E.SLOTS.map(x => btn('slot', `${cap(x)}${spare.some(y => y.slot === x) ? ` <i>${spare.filter(y => y.slot === x).length}</i>` : ''}`, { data: `data-v="${x}" aria-pressed="${x === k}"`, id: `slot-${x}` })).join('')}</div><ul class="parts">${p ? partCard(p, healBtn(p) + btn('detach', 'Remove', { data: `data-v="${k}"`, id: `detach-${k}` })) : '<li class="soft">Nothing attached.</li>'}</ul>
+    <h3>Spare ${k === 'head' ? 'heads' : k === 'body' ? 'bodies' : k}</h3><ul class="parts">${mine.map(x => partCard(x, healBtn(x) + (m ? btn('attach', p ? 'Swap in' : 'Attach', { data: `data-v="${x.id}"`, id: `attach-${x.id}` }) : ''))).join('')}${btn('buypart', `${E.partPrice(S) ? `Buy a plain one, ${money(E.partPrice(S))}` : 'Take a plain one, free'}`, { data: `data-v="${k}"`, id: 'bench-buy', off: S.cash < E.partPrice(S) })}</ul>`;
 }
-const lab = () => `<div class="lab">${vialShelf()}${stage()}<div class="side">${beaker()}${partsBox()}</div></div>`;
+const lab = () => `<div class="lab">${stage()}${bench()}${hand()}</div>`;
 
 /* ---------- city ---------- */
 function map() {
@@ -1939,27 +2030,21 @@ function supplies() {
 
 /* ---------- grimoire ---------- */
 function grimoire() {
-  const head = k => `<span class="h-${E.BASES[k].p}" title="${E.BASES[k].name}">${signSvg(k)}</span>`;
-  const cell = (a, b) => {
-    const kind = a === b ? a : E.pairKey(a, b), K = E.KINDS[kind], known = a === b || S.grimoire[kind];
-    return `<button type="button" data-act="cell" data-v="${kind}" id="cell-${a}-${b}" aria-pressed="${U.cell === kind}" class="${known ? 'known' : ''} ${K.type === 'elixir' ? 'elixir' : ''}" aria-label="${E.BASES[a].name} and ${E.BASES[b].name}${known ? `: ${K.name}` : ', unknown'}">${a === b ? signSvg(a) : known ? (K.tags[0] ? tagSvg(K.tags[0]) : 'E') : '?'}${a !== b && E.recipeNeed(S, kind).ids.length === 2 ? '<i class="ready"></i>' : ''}</button>`;
-  };
   const loadBtn = (k, verb, id) => { const n = E.recipeNeed(S, k); return btn('load', loadLabel(n, verb), { cls: 'go', data: `data-v="${k}"`, id, off: !n.ok }); };
   const found = Object.keys(S.grimoire).filter(k => E.KINDS[k].type !== 'great').length, bases = E.knownBases(S);
-  const K = U.cell && E.KINDS[U.cell];
-  let entry = '<p>Choose a square to read its page. Colors along the edges are the principles: yellow Sulfur, blue Mercury, white Salt' + (S.occult ? ', violet Void' : '') + (S.star ? ', green Star' : '') + '. A dot means both ingredients are on your shelf.</p>';
+  const K = U.cell && E.KINDS[U.cell], m = monster();
+  let entry = '<p>Choose a square to read its page. Colors along the edges are the principles: yellow Sulfur, blue Mercury, white Salt' + (S.occult ? ', violet Void' : '') + (S.star ? ', green Star' : '') + '. A number is how many you have, and a dot means both ingredients are on your shelf.</p>';
   if (K) {
-    const names = K.from.map(k => E.KINDS[k].name).join(' + ');
-    entry = K.type === 'base' ? `<h3>${K.name}</h3><p>${kindLine({ kind: K.id, grade: 1 })}. ${principles(K.id)}, ${K.volatile ? 'Volatile' : 'Fixed'}.</p><p class="soft">Mix two of the same grade to refine it. You have ${S.vials.filter(v => v.kind === K.id).length}.</p>${btn('buyvial', `Buy one for ${money(E.vialPrice(K.id))}`, { data: `data-v="${K.id}"`, id: 'entry-act', off: S.cash < E.vialPrice(K.id) || S.bought >= E.vialsPerNight(S) })}`
-      : S.grimoire[K.id] ? `<h3>${K.name}</h3><p>${names}</p><p>${kindLine({ kind: K.id, grade: 1 })}. ${principles(K.id)}, ${K.volatile ? 'Volatile' : 'Fixed'}.</p><p class="soft">First made on night ${S.grimoire[K.id]}.</p>${loadBtn(K.id, 'Make another', 'entry-act')}`
-      : `<h3>Unwritten</h3><p>${names}</p><p class="soft">${K.type === 'elixir' ? 'They share a principle, so expect an elixir.' : 'Different principles, so expect a reaction.'}</p>${loadBtn(K.id, 'Try this pair', 'entry-act')}`;
+    const known = K.type === 'base' || S.grimoire[K.id], v = stockOf(K.id)[0]?.[0] || { kind: K.id, grade: 1, muddied: false };
+    const plan = known && m ? `<div><p><b>On ${esc(m.name)}${v.grade > 1 ? `, at grade ${E.ROMAN[v.grade]}` : ''}</b></p><ul class="plan">${E.SLOTS.map(k => `<li><b>${cap(k)}</b><span>${m.parts[k] ? limbPreview(E.freshPart(S, m.parts[k]), v) : 'Nothing attached'}</span></li>`).join('')}</ul></div>` : '';
+    entry = `<h3>${pageName(K)}</h3>${pageText(K)}${kindActions(K)}${plan}`;
   }
   const greats = Object.entries(E.GREAT).filter(([, g]) => E.realmOpen(S, g)).map(([id, g]) => {
     const clue = i => (S.clues.includes(`${id}:${i}`) || S.grimoire[id] ? `<b>${E.KINDS[g.from[i]].name}</b>` : 'something unknown');
     return S.grimoire[id] ? `<li><h3>${g.name}, ${g.title}</h3><p>${clue(0)} + ${clue(1)}</p><p>${kindLine({ kind: id, grade: 1 })}. ${g.perk}.</p>${loadBtn(id, 'Make another', `great-${id}`)}</li>` : `<li><h3>${S.clues.some(c => c.startsWith(id)) ? `${g.name}, ${g.title}` : 'A lost Great Work'}</h3><p class="soft">${clue(0)} + ${clue(1)}</p>${[0, 1].every(i => S.clues.includes(`${id}:${i}`)) ? loadBtn(id, 'Try this pair', `great-${id}`) : ''}</li>`;
   }).join('');
   const syms = Object.entries(E.SYMPATHIES).filter(([, x]) => E.realmOpen(S, x)), got = syms.filter(([id]) => S.sympathies[id]);
-  return `<div class="grim"><section><h2>Mixtures, ${found} of ${bases.length * (bases.length - 1) / 2} found</h2><div class="grid" style="--n:${bases.length + 1}"><span></span>${bases.map(head).join('')}${bases.map(a => head(a) + bases.map(b => cell(a, b)).join('')).join('')}</div><div class="entry" aria-live="polite">${entry}</div></section>
+  return `<div class="grim"><section><h2>Mixtures, ${found} of ${bases.length * (bases.length - 1) / 2} found</h2>${wantRow()}${grid()}<div class="entry" aria-live="polite">${entry}</div></section>
     <section><h2>Great Works</h2><p class="soft">Each is two reactions combined. University raids turn up clues${S.occult || S.star ? `, and so do later visits to the ${[S.occult && 'chapel', S.star && 'crater'].filter(Boolean).join(' and the ')}` : ''}.</p><ul class="list">${greats}</ul><br>
     <h2>Whole-body effects, ${got.length} of ${syms.length} found</h2><p class="soft">Some tags affect each other when they sit on different parts of one monster.</p><ul class="list">${got.map(([, x]) => `<li><h3>${x.name}</h3><p>${x.needs.map(n => n.replace('|', ' or ')).join(' + ')}: ${x.text}</p></li>`).join('')}</ul></section></div>`;
 }
@@ -1976,7 +2061,7 @@ const HOW = `<h2>How it works</h2><ul class="how">
   <li><b>In the night.</b> Now and then something turns up at the lab and you choose what to do. Every choice says what it costs first.</li>
   <li><b>The Capital.</b> In longer games, a Kaiju with five surrendered districts behind it can march on the Capital and take the world. Win that and you win everything, whatever your goal was.</li>
   <li><b>Injecting.</b> Pick a vial, then press the limb you want it in. With no vial picked, pressing a limb shows its spare parts.</li>
-  <li><b>Shortcuts.</b> The beaker lists recipes you know. The grimoire can load any pair, buying what you’re missing.</li>
+  <li><b>Shortcuts.</b> The grimoire opens on your workbench. Press a square to take one you already have, refine two, or mix another, buying what you’re missing. The stat buttons above it show what raises each stat.</li>
   <li><b>Principles.</b> Every mutagen is made of Sulfur, Mercury or Salt. Two that share a principle blend. Two of different principles react, giving something new with a tag.</li>
   <li><b>Risk.</b> Fixed vials are safe. One Volatile vial has a small chance to muddy the mix. Two Volatile vials might make waste or something stronger.</li>
   <li><b>Same twice.</b> Two identical vials refine into a higher grade. Adding one of a mixture’s own ingredients to it does too.</li>
@@ -1996,12 +2081,12 @@ const rivalNews = n => { const at = n && E.DISTRICTS[n.d].name; return !n ? null
 const WELCOME = () => `<div class="top">${figure(monster())}</div><div class="in"><h2>It’s nearly alive</h2><p>You have a slab, a rack of vials and a body that needs work. Mix mutagens, inject them, and send your monster out until ${COUNT[S.goal]} districts surrender.</p><p>Every mission risks giving you away. If discovery reaches 100, they find the lab.</p><div class="acts">${btn('close', 'Show me the first night', { cls: 'go', id: 'close' })}${btn('skipguide', 'I’ll work it out myself', { id: 'skipwelcome' })}</div></div>`;
 // The guided first night. Each step is worked out from the game itself, so wandering off never breaks it.
 function guideStep() {
-  if (S.guide === 2) return { n: 0, title: 'You survived the night', text: 'New parts are on your bench: press a limb to see its spares. You can buy three more vials tonight. Every pair of different vials makes something, so try the ones you haven’t.', done: 'I’ll take it from here', at: U.tab === 'lab' ? null : 'tab-lab' };
+  if (S.guide === 2) return { n: 0, title: 'You survived the night', text: 'New parts are on your bench: press a limb to see its spares. The grimoire beside them keeps every mixture you find. You can buy three more vials tonight. Every pair of different vials makes something, so try the ones you haven’t.', done: 'I’ll take it from here', at: U.tab === 'lab' ? null : 'tab-lab' };
   if (S.guide !== 1) return null;
   const m = S.monsters[0], held = U.wells.map(vialById), kinds = held.filter(Boolean).map(v => v.kind), has = k => S.vials.some(v => v.kind === k);
   const inside = k => m && Object.values(m.parts).some(id => id && E.freshPart(S, id).vials.some(v => v.kind === k));
   const shelfId = k => `vial-${k.replace('+', '-')}-1`, wrong = want => held.findIndex(v => v && !want.includes(v.kind));
-  const remove = i => ({ title: 'Take that one out', text: `Press ${E.vialName(held[i])} in the beaker to put it back. You can try it tomorrow.`, at: `well-${i}` });
+  const remove = i => ({ title: 'Put that one back', text: `${E.vialName(held[i])} can go back on the shelf. You can try it tomorrow.`, at: `well-${i}` });
   if (U.tab === 'city') {
     if (U.where !== 'docks') return { n: 6, title: 'Choose the Docks', text: 'Every district has its own mission. The Docks are the easiest, and a client is paying tonight.', at: 'map-docks' };
     return { n: 7, title: 'Read the odds, then send it', text: 'The big number is your chance. Below it is every reason why: stats first, then tags that help or hurt. Tonight’s mission can’t fail.', at: 'send-0' };
@@ -2012,7 +2097,7 @@ function guideStep() {
     if (has(mixed)) {
       if (!kinds.includes(mixed)) return { n: 3, title: 'Pick up your mixture', text: 'Find Tincture of Multiplication on the shelf and press it.', at: shelfId(mixed) };
       if (kinds.length > 1) return { n: 3, ...remove(wrong([mixed])) };
-      return { n: 3, title: 'Now press the body', text: 'The mixture is Huge: it raises Strength and makes the whole monster bigger. Each label shows what would change before you commit.', at: 'call-body' };
+      return { n: 3, title: 'Now press the body', text: 'The mixture is Huge: it raises Strength and makes the whole monster bigger. Each button shows what would change before you commit.', at: 'put-body' };
     }
     const need = ['mars', 'lead'].filter(k => !kinds.includes(k));
     if (!need.every(has)) return { ...leave, text: 'You’ve gone your own way, which is the right instinct. Send your monster out when you’re ready.' };
@@ -2023,7 +2108,7 @@ function guideStep() {
   if (!inside('quicksilver') && has('quicksilver')) {
     if (!kinds.includes('quicksilver')) return kinds.length > 1 ? { n: 4, ...remove(0) } : wrong([]) >= 0 ? { n: 4, ...remove(wrong([])) } : { n: 4, title: 'It’s big, but it shambles', text: 'Shambling hurts at the Docks. Pick up Quicksilver, which raises Agility.', at: shelfId('quicksilver') };
     if (kinds.length > 1) return { n: 4, ...remove(wrong(['quicksilver'])) };
-    return { n: 4, title: 'Press the legs', text: 'Legs favor Mercury, the principle in Quicksilver, so they get a bonus from it. Unmixed vials can go straight in.', at: 'call-legs' };
+    return { n: 4, title: 'Press the legs', text: 'Legs favor Mercury, the principle in Quicksilver, so they get a bonus from it. Unmixed vials can go straight in.', at: 'put-legs' };
   }
   return leave;
 }
@@ -2046,7 +2131,7 @@ const TIPS = [
   ['shop', () => affordable(), 'You can afford an upgrade', 'Stabilized Tissue is the usual first choice: every part holds one more mutagen.', 'tab-supplies'],
   ['parts', () => E.shelf(S).some(p => p.bonus), 'A better part', 'Captured parts carry a bonus. Press the matching limb to compare and swap. Mutagens stay in the part they were injected into.', null],
   ['waste', () => S.waste, 'Keep the waste', 'One unit of Caput Mortuum makes a risky mix safe. Tick the box in the beaker when you need it.', null],
-  ['book', () => U.tab === 'grimoire', 'Your grimoire', 'Every mixture you make is written here. Press a question mark to load that pair into the beaker.', null],
+  ['book', () => U.tab === 'grimoire', 'Your grimoire', 'Every mixture you make is written here. Press a question mark to try that pair.', null],
   ['client', () => U.tab === 'city' && S.clients.length, 'Paying clients', 'A dollar sign means someone will pay for that district’s own mission tonight. They change every night.', null],
 ];
 const nextTip = () => (S.guide || !S.tips ? null : TIPS.find(([id, when, , , at]) => !S.tips.includes(id) && at !== `tab-${U.tab}` && when()) || TIPS.find(([id, when]) => !S.tips.includes(id) && when()));
@@ -2057,6 +2142,8 @@ function banner() {
   if (g) out += `<div class="intro guide" role="status"><p><b>${g.title}</b>${g.n ? ` <span class="soft">Step ${g.n} of 7</span>` : ''}<br>${g.text}</p>${btn('skipguide', g.done || 'Skip the guide', { id: 'skipguide' })}</div>`;
   if (t) out += `<div class="intro guide" role="status"><p><b>${t[2]}</b><br>${t[3]}</p>${btn('seen', 'Got it', { data: `data-v="${t[0]}"`, id: 'seen' })}${btn('tipsoff', 'Turn tips off', { id: 'tipsoff', cls: 'plain' })}</div>`;
   U.point = g?.at || null;
+  if (U.point?.startsWith('vial-') && U.bench !== 'vials') U.point = 'bench-vials';
+  if (U.page && /^(put|well|mix)/.test(U.point || '')) U.point = 'dismiss';
   return out;
 }
 // Ring the control the guide is talking about, and bring it into view when the step changes.
@@ -2064,7 +2151,7 @@ function point() {
   const el = U.point && $(U.point);
   if (!el) { U.hint = null; return; }
   el.classList.add('hint');
-  if (U.hint === U.point || U.modal) return;
+  if (U.hint === U.point || U.modal || el.closest('.hand')) return;
   U.hint = U.point;
   requestAnimationFrame(() => { const x = $(U.point); if (!x) return; const r = x.getBoundingClientRect(), low = innerWidth < 680 ? 90 : 10; if (r.top < 150 || r.bottom > innerHeight - low || r.left < 0 || r.right > innerWidth) x.scrollIntoView({ block: 'center', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
 }
@@ -2148,7 +2235,7 @@ function endHtml() {
 }
 function notes() {
   const t = S.tally;
-  return [`Monster Maker gothic playtest, clients and finale update, seed ${S.seed}${S.test ? `, scenario: ${SCENARIOS[S.test].name}` : ''}`, `Remarks: ${remarks.trim() || 'none'}`, ...(S.tweaks ? [`Changed while testing: ${S.tweaks.map(([k, n]) => `${TWEAKS[k].name} (n${n})`).join(', ')}`] : []), `Result: ${S.over || 'still playing'}, night ${S.night}, discovery ${S.discovery}, $${S.cash}, surrendered ${E.surrendered(S)}/${S.goal}`, `Chapel seen n${S.chapel || '-'}, Void unlocked n${S.occult || '-'}, manifested parts ${S.parts.filter(p => p.occult).length}`, `County open n${S.county || '-'}, crater seen n${S.crater || '-'}, Star unlocked n${S.star || '-'}, star-grown parts ${S.parts.filter(p => p.star).length}`, `Army: ${E.battalions(S)} battalions, alarm ${S.alarm}, siege guns n${S.guns || '-'}, now in ${E.garrisons(S).map(d => E.DISTRICTS[d].name).join(', ') || 'barracks'}`,
+  return [`Monster Maker gothic playtest, lab overhaul, seed ${S.seed}${S.test ? `, scenario: ${SCENARIOS[S.test].name}` : ''}`, `Remarks: ${remarks.trim() || 'none'}`, ...(S.tweaks ? [`Changed while testing: ${S.tweaks.map(([k, n]) => `${TWEAKS[k].name} (n${n})`).join(', ')}`] : []), `Result: ${S.over || 'still playing'}, night ${S.night}, discovery ${S.discovery}, $${S.cash}, surrendered ${E.surrendered(S)}/${S.goal}`, `Chapel seen n${S.chapel || '-'}, Void unlocked n${S.occult || '-'}, manifested parts ${S.parts.filter(p => p.occult).length}`, `County open n${S.county || '-'}, crater seen n${S.crater || '-'}, Star unlocked n${S.star || '-'}, star-grown parts ${S.parts.filter(p => p.star).length}`, `Army: ${E.battalions(S)} battalions, alarm ${S.alarm}, siege guns n${S.guns || '-'}, now in ${E.garrisons(S).map(d => E.DISTRICTS[d].name).join(', ') || 'barracks'}`,
     `Rival: ${S.rival ? `level ${S.rival.level}, clues ${S.rival.clues}, lab found n${S.rival.found || '-'}, beaten n${S.rival.beaten || '-'}` : 'not seen'}. Favors: ${Object.entries(S.favors).map(([k, n]) => `${E.FAVORS[k].name} ×${n}`).join(', ') || 'none'}`,
     `Missions: ${t.critical} critical, ${t.success} success, ${t.failure} failure, ${t.disaster} critical failure; ${t.lost} monsters lost`,
     `Mixing: ${t.mixes} mixes, ${t.waste} wasted; ${t.injections} injections, ${t.forced} forced, ${t.dissolved} dissolved`,
@@ -2162,15 +2249,16 @@ function notes() {
 let timers = [];
 function draw() {
   const focus = document.activeElement?.id;
-  const strip = document.querySelector('.vials')?.scrollLeft || 0, pan = document.querySelector('.mapbox')?.scrollLeft;
+  const strip = document.querySelector('.hang .team')?.scrollLeft || 0, pan = document.querySelector('.mapbox')?.scrollLeft;
   $('top').innerHTML = top();
   $('main').innerHTML = banner() + { lab, city, supplies, grimoire }[U.tab]() + `<div class="foot">${btn('how', 'How it works', { id: 'how2' })}${btn('feedback', 'Send feedback', { id: 'copy' })}${btn('restart', 'New game', { id: 'restart' })}<span class="soft small">The game saves in this browser as you play.</span></div>`;
-  if (strip && U.tab === 'lab') document.querySelector('.vials').scrollLeft = strip;
+  if (strip && U.tab === 'lab') document.querySelector('.hang .team').scrollLeft = strip;
+  document.body.style.setProperty('--dock', `${$('hand')?.offsetHeight || 0}px`);   // room to scroll past the docked hand
   const box = document.querySelector('.mapbox');   // on a phone the map scrolls sideways
   if (box) box.scrollLeft = pan ?? box.scrollWidth * 0.12;
   document.body.dataset.tab = U.tab; document.body.classList.toggle('guiding', !!U.point);
   U.struck = false;
-  if (focus && !U.modal) $(focus)?.focus({ preventScroll: true });
+  if (focus && !U.modal) ($(focus) || $('hand'))?.focus({ preventScroll: true });
   point();
   save();
   nextScene();
@@ -2252,17 +2340,17 @@ const act = {
   suffuse() {
     const v = U.wells.map(vialById).find(Boolean), m = monster(), name = v && E.vialName(v);
     if (!v || !E.suffuse(S, v.id, m.id)) return;
-    clearWells(); U.struck = true; U.last = { head: `${esc(m.name)} soaked it all up`, text: `${name} runs through the whole body at double strength. ${news()}` }; say(U.last.head);
+    clearWells(); U.page = null; U.struck = true; U.last = { head: `${esc(m.name)} soaked it all up`, text: `${name} runs through the whole body at double strength. ${news()}` }; say(U.last.head);
   },
   close() { closeOverlay(); return true; },
   pick(v) {
     const ids = v.split(',').map(Number), free = ids.find(id => !U.wells.includes(id));
-    U.last = null; U.sure = null;
+    U.last = null; U.sure = null; U.page = null;
     if (free === undefined) { U.wells = U.wells.map(w => (ids.includes(w) ? null : w)); if (!U.wells[0]) U.wells = [U.wells[1], null]; return; }
     const spot = U.wells.indexOf(null);
     U.wells[spot < 0 ? 1 : spot] = free;
   },
-  unwell(v) { U.wells[v] = null; if (!U.wells[0]) U.wells = [U.wells[1], null]; U.sure = null; U.waste = false; },
+  unwell(v) { U.wells[v] = null; if (!U.wells[0]) U.wells = [U.wells[1], null]; U.sure = null; U.waste = false; U.last = null; },
   waste() { U.waste = !U.waste; },
   mix() {
     const r = E.mix(S, U.wells[0], U.wells[1], U.waste);
@@ -2287,12 +2375,19 @@ const act = {
       : { head: `${name} took hold`, text: `${cap(where)}: ${st.state && st.state !== 'settled' ? `${STATE_TEXT[st.state]}${st.flaw ? `, but ${st.flaw}` : ''}.` : r.forced ? 'it held, but the part is Unstable.' : 'settling in nicely.'} ${extra}` };
     say(U.last.head);
   },
+  take(v) { if (U.tab !== 'lab') { U.scroll.lab = 0; go('lab'); } act.pick(v); },
+  dismiss() { if (U.page) U.page = null; else U.last = null; U.cell = null; },
+  bench(v) { U.bench = v; },
+  slot(v) { U.slot = v; },
+  want(v) { U.want = U.want === v ? null : v; },
+  more() { U.more = !U.more; },
   limb(v) {
     const held = U.wells.filter(Boolean), id = monster()?.parts[v];
-    U.slot = v;
+    U.slot = v; U.page = null;
+    if (held.length !== 1 || !id) U.bench = 'parts';
     if (held.length === 1 && id && E.injectCheck(S, E.freshPart(S, id)).ok) act.inject(String(id));
   },
-  monster(v) { U.monster = +v; U.sure = null; },
+  monster(v) { U.monster = +v; U.sure = null; if (!U.wells[0]) U.last = null; },
   newmonster() { const m = E.addMonster(S); if (m) U.monster = m.id; },
   dismantle() { const m = monster(); E.dismantle(S, m.id); U.monster = S.monsters[0]?.id ?? null; U.last = { head: `${esc(m.name)} is in pieces`, text: 'The parts are back on the shelf.' }; },
   attach(v) { E.attach(S, monster().id, +v); U.sure = null; const n = news(); if (n) U.last = { head: 'Something stirs', text: n }; },
@@ -2302,11 +2397,10 @@ const act = {
   load(v) {
     const n = E.recipeNeed(S, v), ids = E.loadRecipe(S, v);
     if (!ids) return;
-    U.wells = ids; U.last = null; U.sure = null; U.waste = false;
-    say(n.cost ? `Bought ${n.buy.map(k => E.BASES[k].name).join(' and ')} for ${money(n.cost)}` : 'Both vials are in the beaker', true);
-    U.scroll.lab = 0; go('lab'); scrollTo(0, 0);
-    return true;
+    if (n.cost) say(`Bought ${n.buy.map(k => E.BASES[k].name).join(' and ')} for ${money(n.cost)}`, true);
+    brew(ids, !!S.grimoire[v]);
   },
+  refine(v) { brew(v.split(',').map(Number), true); },
   stayon() { E.stayOn(S); closeOverlay(); return true; },
   grown() { S.grew = S.night; closeOverlay(); return true; },
   event(v) { const r = E.chooseEvent(S, +v); if (r) { save(); overlay(eventDone(r), r.title); say(r.text); } return true; },
@@ -2329,7 +2423,7 @@ const act = {
   buyvial(v) { const [k, g = 1] = v.split(':'), got = E.buyVial(S, k, +g); if (got) say(`Bought ${E.vialName(got)}`, true); },
   buypart(v) { if (E.buyPart(S, v)) say(`Bought a plain ${v}`, true); },
   upgrade(v) { if (E.buyUpgrade(S, v)) say(`${E.UPGRADES[v].name} installed. ${E.UPGRADES[v].text}`, true); },
-  cell(v) { U.cell = v; },
+  cell(v) { U.cell = v; if (U.tab === 'lab') { U.page = v; U.last = null; } },
   feedback() { window.Playtest.open(); return true; },
   copy() {
     const b = $('copy3') || $('copy2') || $('copy'), text = notes();
@@ -2345,6 +2439,13 @@ const act = {
     S = E.newGame(undefined, +v, !!$('with-guide')?.checked); mine = null; store(`${SAVE}-mine`, null); swap();
   },
 };
+// Two vials into the beaker. If you know the result and nothing can go wrong, it mixes at once.
+function brew(ids, known) {
+  if (U.tab !== 'lab') { U.scroll.lab = 0; go('lab'); }
+  clearWells(); U.wells = ids; U.last = null; U.page = null;
+  const [a, b] = ids.map(vialById), risk = E.mixRisk(S, a, b, false);
+  if (known && !risk.waste && !risk.muddied && !a.muddied && !b.muddied) act.mix();
+}
 // A different game has been put on the slab: clear everything that belonged to the last one.
 function swap(where = 'docks') {
   timers.forEach(clearTimeout); timers = [];
@@ -2357,7 +2458,7 @@ function run(el) {
 }
 // Screens are addresses, so Back and shared links work.
 function go(tab) {
-  U.scroll[U.tab] = scrollY; U.tab = tab; U.last = null;
+  U.scroll[U.tab] = scrollY; U.tab = tab; U.last = null; U.page = null;
   if (location.hash !== `#${tab}`) history.pushState(null, '', `#${tab}`);
   draw(); scrollTo(0, U.scroll[tab] || 0);
 }
@@ -2385,7 +2486,7 @@ function start(data) {
   if (fresh) overlay(WELCOME(), 'Welcome');
   if (S.over) overlay(endHtml(), 'End of the game');
 }
-window.PLAYTEST = { game: 'Monster Maker', build: '3', notes };
+window.PLAYTEST = { game: 'Monster Maker', build: '4', notes };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 if (hot?.ready) hot.ready(start); else start(hot?.data);
