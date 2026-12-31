@@ -113,7 +113,7 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-acti
 #dirs{grid-template:repeat(2,48px)/repeat(3,48px);gap:8px;flex:none}#dirs button{padding:0;min-height:0}#bu{grid-area:1/2}#bl{grid-area:2/1}#bd{grid-area:2/2}#br{grid-area:2/3}
 #dirs button::before{content:"";display:block;width:22px;height:22px;margin:auto;background:currentColor;-webkit-mask:var(--arrow) center/contain no-repeat;mask:var(--arrow) center/contain no-repeat}#bu::before{transform:rotate(90deg)}#br::before{transform:rotate(180deg)}#bd::before{transform:rotate(-90deg)}
 @media(pointer:coarse){#dirs{display:grid}#acts kbd{display:none}}
-kbd{font:inherit}
+kbd{font:inherit}#topbook,#tophelp,#mood{display:none}
 
 /* a card is a sign on two iron rods: it drops into place and swings once */
 #over{position:fixed;inset:0;background:#0a0806d9;display:grid;place-items:center;padding:34px 20px 20px;overflow:hidden;z-index:10}
@@ -151,11 +151,16 @@ kbd{font:inherit}
  #tabs button{font-size:15.5px;padding-inline:1px}#tabs.five button{font-size:15px}#begin{padding:12px 16px}.go{font-size:20px}
  #card li{grid-template-columns:minmax(0,1fr)}#card .two{gap:12px}#card .two button{font-size:24px;padding:16px 12px}#card .two small{font-size:16px}#card .two .px{width:96px;height:96px}#over{padding:26px 14px 14px}#card{max-height:calc(100dvh - 40px)}#p-goal{grid-template-columns:1fr}}
 @media(max-width:600px),(max-height:520px) and (max-width:1000px){
- #deck{padding:9px 14px 13px}#pad{display:grid;grid-template-columns:repeat(20,1fr);gap:8px 0}#acts{display:contents}#dirs{display:grid;grid-column:1/12;grid-row:1/3;grid-template:repeat(2,50px)/repeat(3,1fr);gap:8px;margin-right:12px}
- #acts button{grid-column:span 5;margin-inline:4px;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;text-align:center;padding:5px 0;min-height:60px;font-size:15.5px;line-height:1.1}#acts .px{grid-row:auto;width:24px;height:24px}#acts small{grid-column:1;font-size:13.5px;line-height:1.1}
- #acts :is(#feed,#claw,#wait,#dash),:root[data-monster=lich] #acts #voice{min-height:50px;margin:0}#acts :is(#feed,#wait){grid-column:12/16}#acts :is(#claw,#dash),:root[data-monster=lich] #acts #voice{grid-column:16/21;margin-left:8px}#acts :is(#feed,#claw){grid-row:1}#acts :is(#wait,#dash),:root[data-monster=lich] #acts #voice{grid-row:2}#acts :is(#feed,#claw,#wait,#dash) .px,:root[data-monster=lich] #acts #voice .px{display:none}}
+ /* powers, then the message line, then nothing but moving: a thumb on the arrows is never beside a power */
+ #deck{--key:64px;align-items:stretch;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}#pad,#acts,#dirs{display:contents}#log{order:2;grid-column:1/-1;height:48px}
+ #acts button{order:1;grid-column:span 3;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;text-align:center;padding:4px 0;min-height:var(--key);font-size:15.5px;line-height:1.1}#acts .px{grid-row:auto;width:24px;height:24px}#acts small{grid-column:1;font-size:13.5px;line-height:1.1}
+ #acts #dash{order:3;grid-column:1/5}#bu{order:4;grid-column:5/9;grid-row:auto}#acts #wait{order:5;grid-column:9/13}#bl{order:6;grid-column:1/5;grid-row:auto}#bd{order:7;grid-column:5/9;grid-row:auto}#br{order:8;grid-column:9/13;grid-row:auto}#dirs button{min-height:var(--key)}#dirs button::before{width:28px;height:28px}#acts :is(#wait,#dash){font-size:17px}#acts :is(#wait,#dash) .px{display:none}
+ #acts :is(#book,#help){display:none}#topbook,#tophelp{display:grid;place-items:center;order:3;width:46px;min-width:0;height:44px;min-height:0;padding:0;background:none;box-shadow:none;color:var(--letters)}#topbook .px{width:27px;height:27px}#tophelp{margin-left:-4px;margin-right:-8px}#tophelp i{width:28px;height:28px;border:2px solid;border-radius:50%;font:700 17px/24px var(--body);text-align:center}
+ header:has(#tophelp:not([hidden])){padding:3px 14px 9px;gap:0 10px}header:has(#tophelp:not([hidden])) #title{flex:0 1 auto;font-size:22px}#mood:not(:empty){display:block;flex:1 1 0;color:#d8c8ac;font-size:15.5px;line-height:1.15}header:has(#tophelp:not([hidden])) #stats{order:5;gap:5px 9px}#dawn{order:8}#stats .mood{display:none}}
+@media(max-width:600px){header:has(#tophelp:not([hidden])){display:grid;grid-template-columns:minmax(0,max-content) minmax(min-content,1fr) auto auto}header:has(#tophelp:not([hidden])) #title{line-height:1.05}#dawn{grid-column:1/-1}header:has(#tophelp:not([hidden])) #stats{grid-column:1/-1}header:has(#tophelp:not([hidden])) #tag{order:1;justify-self:start;min-height:34px;padding:3px 10px}}
+@media(max-width:600px) and (max-height:740px){#deck{--key:54px;gap:7px 8px;padding-top:8px}}
 @media(max-height:520px) and (min-width:601px){main{grid-template-columns:minmax(0,1fr) 350px;grid-template-rows:auto minmax(0,1fr)}header,#lair{grid-column:1/-1}header{padding:6px 16px 8px}h1{font-size:21px;flex-basis:auto}.stat>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#stats{gap:4px 14px}#dawn{margin-top:0}
- #deck{align-content:start;overflow-y:auto}#log{height:24px}#hint{bottom:8px;font-size:16px;padding:8px 14px}}
+ #deck{--key:48px;align-content:start;overflow-y:auto}#log{height:48px}#acts .px{width:19px;height:19px}header:has(#tophelp:not([hidden])) :is(#topbook,#tophelp){order:6}#hint{bottom:8px;font-size:16px;padding:8px 14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* Idle movement. Different lengths, so the parts never fall into step. */
 .lk-lids{animation:lk-blink 5.5s infinite;transform-box:fill-box;transform-origin:center}.lk-lids.lk-slow{animation-duration:7.3s}
@@ -230,7 +235,7 @@ kbd{font:inherit}
 #card .caller,#parley .caller{display:block;width:150px;height:150px;border:4px solid var(--black);border-radius:10px;margin:0 0 14px}#card .caller{float:right;margin:0 0 12px 18px}#card.letter .caller{border-color:var(--ink)}@media(max-width:600px){#card .caller{width:104px;height:104px}}
 </style></head><body>
 <main>
-<header><h1 id="title">Grave Nuisance</h1><button id="tag" hidden>Testing</button><div id="stats"></div><div id="dawn" hidden><i></i></div></header>
+<header><h1 id="title">Grave Nuisance</h1><span id="mood"></span><button id="tag" hidden>Testing</button><button id="topbook" aria-label="People" hidden></button><button id="tophelp" aria-label="Help" hidden><i style="font-style:normal" aria-hidden="true">?</i></button><div id="stats"></div><div id="dawn" hidden><i></i></div></header>
 <div id="lair">
 <div id="hill">
 <div id="sky"><div id="crag" aria-hidden="true"></div><button id="standing"></button><h2 id="nightline"></h2><p id="known"></p><div id="track" aria-hidden="true"></div><p id="fame"></p><div id="reach" role="group" aria-label="Which part of the map" hidden><button id="near"></button><button id="far"></button></div><div id="p-target" role="group" aria-label="Where to raid tonight"></div></div>
@@ -3732,11 +3737,12 @@ function ui(){
   if(!C.over)roam=false;if(view==='lair'&&C.over==='ended'&&!card){if(!C.doom.end.pick)show('lastlamp');else if(!roam)show('ending')}else if(view==='lair'&&C.over&&!card)show('flee');if(view==='lair'&&C.pending&&!C.doom.pause&&!card)return startDefense();
   if(view==='lair'&&C.announce&&!card){C.announce=false;show('throne')}else if(view==='lair'&&!C.over&&!C.pending&&!card&&(C.terms||C.reclaim||C.mail.length||C.house.trouble))show(C.terms?'terms':C.reclaim?'reclaim':C.mail.length?'letter':'trouble');else if(view==='lair'&&!card&&concluded()){C.closed=true;show('closing')}
   if(view==='raid'&&S.paper&&!card&&!S.over)show('paper');
-  $('tag').hidden=!testing;const raid=view==='raid';document.documentElement.dataset.monster=raid?S.me:C.me;$('lair').hidden=raid;for(const i of['wrap','deck'])$(i).hidden=!raid;$('dawn').hidden=!raid||S.mode==='lair'||!!S.eternal||!!S.war;
+  $('tag').hidden=!testing;const raid=view==='raid';document.documentElement.dataset.monster=raid?S.me:C.me;$('lair').hidden=raid;for(const i of['wrap','deck','mood','topbook','tophelp'])$(i).hidden=!raid;$('dawn').hidden=!raid||S.mode==='lair'||!!S.eternal||!!S.war;
   if(raid)raidUi();else lairUi();save()}
 function raidUi(){
   const home=S.mode==='lair',L_=lich();$('title').textContent=S.ritual?'The last page':S.siege?`The siege: ${S.siege.n} of 3`:home?'Defend the lair':placeName(S.target);const left=S.dawn-S.turn,ch=S.guards.some(g=>!g.dead&&g.state==='chase');
   $('stats').innerHTML=stat(L_?'Souls':'Blood',S.blood,'#ff8a8a')+(home?stat('Visitors left',S.queue.length+S.guards.filter(g=>!g.dead).length+(S.ritual?.visit?1:0)):S.war||S.ball?'':stat('Coin',S.coin)+stat('Supplies',S.supply))+(L_||S.minions.length?stat('Followers',home||!L_?S.minions.length:`${mob()}/${S.party}${S.minions.length>mob()&&!S.war?` +${S.minions.length-mob()}`:''}`):'')+(S.treasure.length?stat('Treasure',S.treasure.length,'#fbbf24'):'')+(S.secret?stat('Secrets',S.secret,'#ff9d80'):'')+(S.ritual?stat('Written',`${S.ritual.prog}/${F.works.write}`,'#ffc73a'):S.pages?.length?stat('Pages',S.pages.length,'#ffc73a'):'')+stat('Unlife',hearts(S.hp,S.maxHp)+(S.wood?.hp?` +${S.wood.hp}`:''))+(home?'':(S.ball?S.outed?'':stat('Sips',`${S.ball.sips}/${F.ball.sips}`,'#ff8a8a')+stat('Eyebrows',`${S.ball.brows}/${F.ball.brows}`,S.ball.brows?'#fbbf24':'')+stat('Midnight in',left,left<40?'#fbbf24':''):S.war?stat('Standards',upFlags().length,'#ffc73a')+stat('Your dead',S.war.ranks+onField(),'#9fd46a')+stat('Their living',S.war.foes+foesUp(),'#ff8a8a'):S.eternal?stat('Lamps',litWicks().length,'#ffc73a')+stat('Lanterns',holding().length):stat('Dawn in',left,left<70?'#fbbf24':''))+(S.carry==='bell'?stat('Carrying','bell','#ffc73a'):'')+(S.site==='fort'&&S.did!=='roll'?stat('Head count',F.army.count-S.turn%F.army.count,missing().length?'#ff8a8a':''):'')+(S.mustered?.length?stat('Sent home',S.mustered.length,'#9fd46a'):'')+(S.war?'':stat(S.den?'Lair':S.site==='road'?'Caravan':S.site?{college:'College',winter:'Palace',last:'Village',fort:'Fort',ball:'Party'}[S.site]||'Abbey':'Village',S.hush?S.single?'watching the two of you':S.calm?'standing back':'waiting for you':ch?'hunting you':S.alarm?'alarmed':S.guards.some(g=>!g.dead&&g.state!=='patrol')?'uneasy':S.van?S.van.gone?'gone':S.turn<F.road.start?'on its way':S.van.free?'yours':S.van.wait||S.van.log?.found?'stopped':'moving':S.eternal?'wide awake':S.ball?S.outed?'over':S.ball.trial?'very quiet':dancing()?beats()?`eyes on partners, ${beats()}`:'looking round':'in full swing':S.loyal&&!S.outed?'on nodding terms':'asleep')));
+  const how=home||S.war||testing||($('title').textContent+$('stats').lastElementChild.textContent).length>32?null:$('stats').lastElementChild;how?.classList.add('mood');$('mood').textContent=how?.querySelector('b').textContent||'';if(!$('topbook').firstChild)$('topbook').innerHTML=px('book');
   const lab=(id,pic,name,key,cost,off=false,on)=>{const b=$(id);b.innerHTML=`${px(pic)}<span>${name}</span><small><kbd>${key}${cost?', ':''}</kbd>${cost||''}</small>`;b.setAttribute('aria-disabled',!!off);if(on!==undefined)b.setAttribute('aria-pressed',!!on)},few=S.minions.length===0;
   $('dash').hidden=L_;const th=turnable2();const cn=L_&&copyNear(),cb=S.ritual&&claimNear();$('enthral').hidden=!(L_&&(cn||S.ritual||works()&&!home))&&!th&&(L_||!S.serve||home);$('send').hidden=L_||!S.minions.some(m=>!m.post);$('beast').hidden=!S.beasts;
   const party=S.ball&&!S.outed,ask1=party&&dancing()&&sippable()&&!S.ball.with&&!S.ball.cut&&onFloor(),sip1=party&&!ask1&&sippable()&&!sippable().rest&&!watching().length;const word1=!!talkable();lab('feed',L_?'scythe':word1?'talk':ask1?'regent':party&&!sip1&&chatty()?'guest':'fangs',deskNear()&&!bodyNear()&&!weakNear()?'Write':L_?'Harvest':word1?'Talk':ask1?'Dance':sip1?'Sip':party&&chatty()?'A word':'Feed','F','',!(word1||party&&(ask1||sip1||chatty())||flagNear()||!!deskNear()||captiveNear()||bodyNear()||weakNear()||preyNear()||guardNear()||boxNear()||wickNear()||workNear()||stealNear()||bellNear()||at(S.p.x,S.p.y)==='>'&&!home||home&&piece('larder')&&dist(piece('larder'),S.p)<=1.01));
@@ -3909,6 +3915,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(card)
   if(DIR[k]){e.preventDefault();dir(...DIR[k],e.shiftKey)}else if(KEY[k]&&!(k==='Enter'&&!aim)){e.preventDefault();if(!e.repeat||k===' ')act(KEY[k])}});
 for(const[i,d]of[['bl',[-1,0]],['br',[1,0]],['bu',[0,-1]],['bd',[0,1]]])$(i).onclick=()=>dir(...d);
 for(const i of['feed','claw','wait','dash','voice','beast','mist','help','book','enthral','send','flesh','great'])$(i).onclick=e=>{if(e.detail)e.currentTarget.blur();act(i)};
+$('topbook').onclick=()=>act('book');$('tophelp').onclick=()=>act('help');
 cv.onclick=e=>{const b=cv.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)/T+cam.x),y=Math.floor((e.clientY-b.top)/T+cam.y);
   if(aim){if(x<0||y<0||x>=W||y>=H)return;aim={x,y,beast:aim.beast,send:aim.send};act('throw');return}
   const dx=x-S.p.x,dy=y-S.p.y;if(!dx&&!dy)act('wait');else Math.abs(dx)>Math.abs(dy)?dir(Math.sign(dx),0):dir(0,Math.sign(dy))};
@@ -3932,7 +3939,7 @@ function playtestNotes(){const n=(c,w)=>`${c} ${w}${c===1?'':'s'}`,h=C.history,b
   if(h.length)out.push('',`Last ${n(Math.min(h.length,15),'night')}`,...h.slice(-15).map(r=>`- Night ${r.n}: ${r.target?placeName(r.target)+', ':''}${RESULT[r.over]||r.over||'no result'}${r.heat?`, suspicion +${r.heat}`:''}`));
   if(view==='raid'&&S?.log?.length)out.push('','Last things that happened',...S.log.slice(-8).map(l=>`- Turn ${l.n}: ${l.t}`));
   return out.join('\n')}
-window.PLAYTEST={game:'Grave Nuisance',build:'1',notes:playtestNotes};
+window.PLAYTEST={game:'Grave Nuisance',build:'2',notes:playtestNotes};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({...state(),testing,mine}));hot?.ready?hot.ready(boot):boot(hot?.data??{});
 
 }</script></body></html>
