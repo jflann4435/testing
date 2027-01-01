@@ -702,7 +702,7 @@ function ending() {
 }
 
 const readNotes = () => JSON.parse(game.notes(save, Math.round(clock.seconds), clock.from, remarks));
-window.PLAYTEST = { game: "Dark Banner", build: "3", notes: () => { const r = readNotes(); return r.text ?? r.error; } };
+window.PLAYTEST = { game: "Dark Banner", build: "4", notes: () => { const r = readNotes(); return r.text ?? r.error; } };
 
 // Numbers for whoever is tuning the game, with room for what numbers can't say.
 function playtest() {
@@ -823,7 +823,8 @@ function does(name) {
   const { injury = 0, death = 0 } = t.harm ?? {};
   if (plainer.length) parts.push(`Counts as ${plainer.at(-1)}, for ${facts.tag_edge + facts.tier_edge * plainer.length} instead of ${facts.tag_edge}`);
   if (t.counts_as) parts.push(`Counts as ${list(t.counts_as)}`);
-  if (injury || death) parts.push(`On a bad day, ${signed(injury)}% chance of a wound and ${signed(death)}% of dying`);
+  const risks = [injury && `${signed(injury)}% chance of a wound`, death && `${signed(death)}% chance of dying`].filter(Boolean);
+  if (risks.length) parts.push(`On a bad day, ${risks.join(" and ")}`);
   if (t.swift) parts.push("Halves the walk, if the whole team is quick");
   if (t.slow) parts.push("Slows the team by a day");
   if (t.forager) parts.push("Finds more food");
