@@ -609,7 +609,7 @@ const SUFFUSE_FEE = 150;
 const FAVORS = {
   press: { name: 'A Word with the Press', base: 300, step: 200, text: 'Discovery −10.' },
   orders: { name: 'Forged Orders', base: 350, step: 150, text: 'Sends the battalion with the longest stay home.' },
-  disguise: { name: 'Hat and Coat', base: 150, step: 50, text: 'Your most recognized monster is a stranger again.' },
+  disguise: { name: 'Hat and Coat', base: 150, step: 50, text: 'The city is no longer prepared for the monster it knows best.' },
   collection: { name: 'Private Collection', base: 200, step: 50, text: 'A fine body part, +5 to one stat, for the slot you have fewest of.' },
 };
 // Crake, the rival. Only in games longer than three districts.
@@ -617,20 +617,20 @@ const RIVAL = { night: 9, stay: 3, rest: 5, clues: 2, crowd: 5, diff: 12, perLev
 // The stable. Three slabs to start with; two more can be bought.
 const MAX_MONSTERS = 5;
 const monsterRoom = s => 3 + (s.upgrades.cellar ? 1 : 0) + (s.upgrades.crypt ? 1 : 0);
-// Once the county opens, people start to recognize a monster that is sent out too often. A night at home helps them forget.
+// Once the county opens, the city prepares for a monster that is sent out too often. A night at home and it drops its guard. Players see this as "Prepared".
 // Only the monster's face matters, never what it is made of, so any design can take a turn.
 // None of this applies in the short three-district game.
 const stableOn = s => !!s.county && s.goal > WIN_DISTRICTS;
-const FACE = { each: 25, rest: 15, most: 75 };
+const FACE = { each: 20, rest: 20, most: 60 };
 const recognized = m => m.face || 0;
 // With the county open there is more work than one monster can do: two missions a night, each by a different monster.
 const OUTINGS = { city: 1, county: 2 };
 const outings = s => (stableOn(s) ? OUTINGS.county : OUTINGS.city);
 const isOut = (s, m) => m.out === s.night;
 const canGoAgain = s => !s.over && !s.finale && (s.outs || 0) > 0 && s.outs < outings(s) && s.monsters.some(m => isWhole(m) && !isOut(s, m));
-// Every surrendered district makes the others more careful. Applies everywhere once the county is open.
+// Every surrendered district makes the others more careful, half as fast when there are fourteen to take. Applies everywhere once the county is open.
 const WARY = { base: 0, each: 1, most: 10 };
-const waryOf = s => (stableOn(s) ? Math.min(WARY.most, WARY.base + Math.floor(WARY.each * surrendered(s))) : 0);
+const waryOf = s => (stableOn(s) ? Math.min(WARY.most, WARY.base + Math.floor(WARY.each * surrendered(s) * Math.min(1, 7 / s.goal))) : 0);
 const WIN_DISTRICTS = 3;
 const GOALS = [3, 7, 14];   // short game, campaign, everything
 const SURRENDER_RELIEF = 20;
@@ -831,8 +831,8 @@ function destroyPart(s, id) {
   for (const m of s.monsters) for (const k of SLOTS) if (m.parts[k] === id) m.parts[k] = null;
 }
 
-// Mutated flesh is harder to sew: every mutagen in the part adds to the bill, by grade.
-const healPrice = (s, p) => PRICES.heal + PRICES.healEach * p.vials.reduce((n, v) => n + v.grade, 0);
+// Once the stable rules apply, mutated flesh is harder to sew: every mutagen in the part adds to the bill, by grade.
+const healPrice = (s, p) => PRICES.heal + (stableOn(s) ? PRICES.healEach * p.vials.reduce((n, v) => n + v.grade, 0) : 0);
 function heal(s, partId) {
   const p = freshPart(s, partId);
   if (!p.wounded || s.cash < healPrice(s, p)) return false;
@@ -1030,7 +1030,7 @@ function chanceOf(mission, info) {
   mission.hurts.filter(t => info.tags.includes(t)).forEach(t => factors.push({ kind: 'hurt', label: t, pct: -20 }));
   const kaiju = info.sympathies.includes('kaiju'), aimed = kaiju && mission.guns;
   if (mission.army && kaiju && !aimed) factors.push({ kind: 'help', label: 'Kaiju', pct: mission.army * 5 });
-  if (info.face) factors.push({ kind: 'hurt', label: 'Recognized', pct: -info.face });
+  if (info.face) factors.push({ kind: 'hurt', label: 'Prepared', pct: -info.face });
   const raw = 50 + factors.reduce((n, f) => n + f.pct, 0);
   if (aimed && raw > ARMY.gunsCap) factors.push({ kind: 'hurt', label: `Siege guns (${ARMY.gunsCap}% at most)`, pct: ARMY.gunsCap - Math.min(95, raw) });
   return { factors, raw, aimed, chance: Math.max(5, Math.min(aimed ? ARMY.gunsCap : 95, raw)) };
@@ -1449,7 +1449,7 @@ function buyFavor(s, id) {
   if (!favorCheck(s, id).ok) return null;
   s.cash -= favorPrice(s, id); s.favors[id] = (s.favors[id] || 0) + 1; s.favored[id] = true;
   if (id === 'press') { s.discovery = Math.max(0, s.discovery - 10); return 'Discovery −10'; }
-  if (id === 'disguise') { const m = [...s.monsters].sort((a, b) => recognized(b) - recognized(a))[0]; m.face = 0; return `Nobody knows ${m.name} now`; }
+  if (id === 'disguise') { const m = [...s.monsters].sort((a, b) => recognized(b) - recognized(a))[0]; m.face = 0; return `Nobody is prepared for ${m.name} now`; }
   if (id === 'orders') { const d = garrisons(s).pop(); delete s.troops[d]; return `The army leaves ${DISTRICTS[d].name}`; }
   const have = k => s.parts.filter(p => p.slot === k).length, low = Math.min(...SLOTS.map(have));
   return `Bought ${newPart(s, pick(s, SLOTS.filter(k => have(k) === low)), 5).name}`;
@@ -1805,7 +1805,7 @@ const SCENARIOS = {
     const s = E.newGame(103, 3); build(s, 'Overfull', SOLID); shelf(s, 'mars', 'lead', 'vitriol', 'cinnabar+hartshorn'); s.night = 5; return s; } },
   stable: { name: 'A stable of monsters', where: 'hospital', look: 'The county is open: two missions a night, each with a different monster. Can you tell who suits what, and is it worth building a fourth?', make() {
     const s = E.newGame(115, 7); build(s, 'Big Doris', SOLID); s.night = 16; s.chapel = 6; s.county = 13; s.crater = 15; s.dread.docks = 3; s.dread.oldtown = 1; s.discovery = 28; s.cash = 900; s.upgrades = { tissue: 6, supplier: 9 }; s.nextEvent = 99;
-    s.monsters[0].face = 25;
+    s.monsters[0].face = 20;
     const n = E.addMonster(s); n.name = 'Hush'; n.missions = 2; for (const k of E.SLOTS) n.parts[k] = E.newPart(s, k, 2).id;
     E.freshPart(s, n.parts.legs).vials = [v('quicksilver', 2)]; E.freshPart(s, n.parts.head).vials = [v('cinnabar+hartshorn')];
     for (const k of E.SLOTS) { E.newPart(s, k, 5); E.newPart(s, k, 4); }
@@ -2099,7 +2099,7 @@ function bench() {
   const tabs = [['grimoire', 'Grimoire', 0], ['mix', 'Mix', 0], ['inject', 'Inject', 0], ['parts', 'Parts', E.shelf(S).length]];
   return `<section class="bench" id="workbench" aria-label="Workbench"><div class="btabs" role="group" aria-label="Workbench">${tabs.map(([id, n, c]) => btn('bench', `${n}${c ? ` <i>${c}</i>` : ''}`, { data: `data-v="${id}" aria-pressed="${U.bench === id}"`, id: `bench-${id}` })).join('')}</div><div class="bin b-${U.bench}">${hand()}${{ grimoire: () => `<div class="shelfbox">${bookBench()}</div>`, mix: () => shelfBench('mix'), inject: () => shelfBench('inject'), parts: partsBox }[U.bench]()}</div></section>`;
 }
-const faceMark = m => (E.isOut(S, m) ? '<small> out tonight</small>' : E.recognized(m) ? `<small> recognized −${E.recognized(m)}%</small>` : '');
+const faceMark = m => (E.isOut(S, m) ? '<small> out tonight</small>' : E.recognized(m) ? `<small> city prepared −${E.recognized(m)}%</small>` : '');
 function monsterTabs(act, on) {
   return `<div class="team">${S.monsters.map(m => `<button type="button" data-act="${act}" data-v="${m.id}" id="${act}-${m.id}" aria-pressed="${on(m)}">${esc(m.name)}${faceMark(m)}</button>`).join('')}${act === 'monster' && S.monsters.length < E.monsterRoom(S) ? btn('newmonster', 'New monster', { id: 'newmonster' }) : ''}</div>`;
 }
@@ -2217,7 +2217,7 @@ function city() {
   const note = d === 'crake' ? 'A light in the window at all hours. One good raid would finish this.' : !E.isOpen(S, d) ? 'Roadblocks on every road out of town. Make one district surrender and they come down.' : d === 'crater' ? (S.star ? 'Still warm. There is always a little more of it than there was yesterday.' : 'The soldiers who went in came out humming. Whatever fell is not from any shelf in this world.') : d === 'chapel' ? (S.occult ? 'They know you now. It cannot be terrorized, but it can be robbed.' : 'Someone is holding services out on the rocks. Whatever they keep there is not on any chemist’s list.') : ['', 'People have started locking their doors.', 'The residents have fled. No clients.', 'It’s yours. It pays you $50 a night.'][n];
   return `<div class="city"><section aria-label="Map">${map()}<p class="soft small" style="margin-top:8px">$ marks a paying stranger tonight, and a letter is a job from someone you know by name. Each Terrorize pushes a district from Calm to Uneasy, Abandoned and finally Surrendered. A shield counts the nights the army will stay.</p>${force}${chase}${clientList()}</section>
     <section class="side" aria-label="Missions"><div><h2>${D.name}</h2><p class="soft">${E.isDistrict(d) && E.isOpen(S, d) ? `${E.DREAD[n]}. ` : ''}${note}</p>${army}${beast}</div>
-    ${S.monsters.length ? `<div>${E.outings(S) > 1 ? `<p class="small soft">Mission ${(S.outs || 0) + 1} of ${E.outings(S)} tonight. Each needs a different monster, and a monster that stays home is forgotten a little.</p>` : ''}<p>${S.upgrades.pens ? 'Send up to three:' : 'Sending:'}</p>${monsterTabs('team', m => U.team.includes(m.id))}</div>` : '<p class="warn">You have no monster. Build one in the lab first.</p>'}
+    ${S.monsters.length ? `<div>${E.outings(S) > 1 ? `<p class="small soft">Mission ${(S.outs || 0) + 1} of ${E.outings(S)} tonight. Each needs a different monster, and the city drops its guard against one that stays home.</p>` : ''}<p>${S.upgrades.pens ? 'Send up to three:' : 'Sending:'}</p>${monsterTabs('team', m => U.team.includes(m.id))}</div>` : '<p class="warn">You have no monster. Build one in the lab first.</p>'}
     ${E.marchCheck(S).ok ? capitalCard() : ''}${ms.map(missionCard).join('')}${E.marchCheck(S).ok ? '' : capitalCard()}
     ${S.outs ? `<article class="mission"><h3>Turn in</h3><p class="soft">Send nothing else tonight.</p>${btn('lie', 'End the night', { id: 'lie' })}</article>` : `<article class="mission"><h3>Lie low</h3><p class="soft">Do odd jobs tonight. Earn $60, discovery +2.</p>${btn('lie', 'Skip the night', { id: 'lie' })}</article>`}</section></div>`;
 }
@@ -2281,7 +2281,7 @@ function grimoire() {
 const COUNT = { 3: 'three', 7: 'seven', 8: 'eight', 14: 'fourteen' };
 const HOW = `<h2>How it works</h2><ul class="how">
   <li><b>Goal.</b> Make enough districts surrender before discovery reaches 100. The bar at the top shows how many. The last push into a district needs a monster that is Terrifying, Huge or Devouring.</li>
-  <li><b>The stable.</b> In longer games, once the county opens you can run two missions a night, each with a different monster. A monster that goes out is recognized: −${E.FACE.each}% on its next mission, and it wins back ${E.FACE.rest}% for every night at home. A critical success leaves no witnesses. Three monsters fit in the lab, and two more places can be bought.</li>
+  <li><b>The stable.</b> In longer games, once the county opens you can run two missions a night, each with a different monster. When a monster goes out, the city prepares for it: −${E.FACE.each}% on its next mission. Every night at home wins back ${E.FACE.rest}%. A critical success leaves no witnesses, so nobody prepares. Three monsters fit in the lab, and two more places can be bought.</li>
   <li><b>The army.</b> Any Terrorize, won or lost, moves a battalion into that district for three nights and makes the next one much harder. Failing where soldiers are wounds two parts. Strike elsewhere, wait, or run a Distraction to draw it off. The Army Depot and Airfield supply the battalions, so taking them ends the problem.</li>
   <li><b>Your rival.</b> In longer games another scientist, Crake, starts sending creatures into your districts from about night ${E.RIVAL.night}. Beat two of them to find the laboratory, then raid it to be rid of Crake.</li>
   <li><b>Money.</b> Upgrades come first. Later, a Second Supplier sells refined vials, a Suffusion Bath treats a whole monster at once, and favors calm things down for a night.</li>
@@ -2353,7 +2353,7 @@ function guideStep() {
 const TIPS = [
   ['rival', () => S.rival?.at, 'Crake is on the map', 'The rival’s creature stays three nights. Beat it for grade II mutagens and a clue. Ignore it and it undoes a step of your work.', 'tab-city'],
   ['crake', () => S.rival?.found && !S.rival.beaten && S.rival.found <= S.night, 'You found the laboratory', 'It’s the island on the west of your map. One successful raid gets rid of Crake for good.', 'tab-city'],
-  ['stable', () => E.stableOn(S), 'More work than one monster can do', 'You can now run two missions a night with two different monsters. People recognize one that goes out too often, so let it rest and send another. Different districts fear different things.', 'tab-city'],
+  ['stable', () => E.stableOn(S), 'More work than one monster can do', 'You can now run two missions a night with two different monsters. The city prepares for one that goes out too often, so let it rest and send another. Different districts fear different things.', 'tab-city'],
   ['army', () => E.garrisons(S).length, 'The army has moved in', 'Terrorizing a district brings soldiers for three nights. Strike somewhere else, wait, or run a Distraction to draw them off.', 'tab-city'],
   ['capital', () => E.marchCheck(S).ok, 'It’s time', 'You have a Kaiju and enough of the country behind you. The march on the Capital is ready whenever you are.', 'tab-city'],
   ['job', () => S.jobs.length, 'A letter for you', 'Someone wants a job done. Look for the envelope on the map. Three jobs for the same client make a friend for good.', 'tab-city'],
@@ -2407,7 +2407,7 @@ function reportHtml(r) {
   const M = r.mission, c = r.chance, seg = [['critical', c / 5], ['success', c * 0.8], ['failure', (100 - c) * 0.7], ['disaster', (100 - c) * 0.3]];
   const line = f => {
     if (f.kind === 'stat') return [`${f.label.map(cap).join(' and ')} ${f.pct >= 0 ? 'were enough' : 'fell short'}: ${f.value} against ${f.against}`, f.pct];
-    return [f.kind === 'help' ? `${f.label} made it easier` : `${f.label} got in the way`, f.pct];
+    return [f.kind === 'help' ? `${f.label} made it easier` : f.label === 'Prepared' ? 'They were prepared for this one' : `${f.label} got in the way`, f.pct];
   };
   const words = { critical: 'A masterpiece. They will write songs.', success: 'It went to plan.', failure: 'It went wrong, but something limped home.', disaster: 'Nothing came back.' }[r.result];
   return `<div class="top">${r.art}</div><div class="in"><p class="soft">Night ${r.night}, ${E.DISTRICTS[M.d].name}</p><h2>${M.title}</h2>
@@ -2462,8 +2462,8 @@ const revealHtml = k => `<div class="curtain">${revealSvg(k)}</div><div class="i
 // Big moments wait their turn: the march, then a first Kaiju, then a new place, then whatever is at the door.
 // Shown once to anyone whose saved game was started under the one-monster rules.
 const noticeHtml = () => `<div class="in"><h2>New rules since you last played</h2><p>Your game carries on exactly where you left it, but some things work differently now.</p><ul class="how">
-  ${S.goal > E.WIN_DISTRICTS ? `<li><b>Two missions a night.</b> ${S.county ? 'From tonight' : 'Once the county opens'}, you can send out two different monsters.</li><li><b>Monsters get recognized.</b> After the county opens, each time one goes out its next mission is ${E.FACE.each}% harder. It wins back ${E.FACE.rest}% for every night at home, so it pays to take turns.</li><li><b>Room for more.</b> The Market sells places for a fourth and fifth monster.</li>` : ''}
-  <li><b>Different fears.</b> Most districts now have their own Terrorize stats, so check them before you send anyone.</li><li><b>Healing.</b> Parts with more mutagens in them cost more to heal.</li></ul><div>${btn('close', 'Back to work', { cls: 'go', id: 'close' })}</div></div>`;
+  ${S.goal > E.WIN_DISTRICTS ? `<li><b>Two missions a night.</b> ${S.county ? 'From tonight' : 'Once the county opens'}, you can send out two different monsters.</li><li><b>The city prepares.</b> After the county opens, each time a monster goes out its next mission is ${E.FACE.each}% harder. It wins back ${E.FACE.rest}% for every night at home, so it pays to take turns.</li><li><b>Room for more.</b> The Market sells places for a fourth and fifth monster.</li>` : ''}
+  <li><b>Different fears.</b> Most districts now have their own Terrorize stats, so check them before you send anyone.</li><li><b>Healing.</b> Once the county opens in longer games, parts with more mutagens in them cost more to heal.</li></ul><div>${btn('close', 'Back to work', { cls: 'go', id: 'close' })}</div></div>`;
 function nextScene() {
   if (U.modal || U.hold || S.over) return;
   if (U.notice) { U.notice = false; overlay(noticeHtml(), 'New rules'); return; }
@@ -2484,10 +2484,10 @@ function endHtml() {
 }
 function notes() {
   const t = S.tally;
-  return [`Monster Maker gothic playtest, several monsters update, seed ${S.seed}${S.test ? `, scenario: ${SCENARIOS[S.test].name}` : ''}`, `Remarks: ${remarks.trim() || 'none'}`, ...(S.tweaks ? [`Changed while testing: ${S.tweaks.map(([k, n]) => `${TWEAKS[k].name} (n${n})`).join(', ')}`] : []), `Result: ${S.over || 'still playing'}, night ${S.night}, discovery ${S.discovery}, $${S.cash}, surrendered ${E.surrendered(S)}/${S.goal}`, `Chapel seen n${S.chapel || '-'}, Void unlocked n${S.occult || '-'}, manifested parts ${S.parts.filter(p => p.occult).length}`, `County open n${S.county || '-'}, crater seen n${S.crater || '-'}, Star unlocked n${S.star || '-'}, star-grown parts ${S.parts.filter(p => p.star).length}`, `Army: ${E.battalions(S)} battalions, alarm ${S.alarm}, siege guns n${S.guns || '-'}, now in ${E.garrisons(S).map(d => E.DISTRICTS[d].name).join(', ') || 'barracks'}`,
+  return [`Monster Maker gothic playtest, prepared update, seed ${S.seed}${S.test ? `, scenario: ${SCENARIOS[S.test].name}` : ''}`, `Remarks: ${remarks.trim() || 'none'}`, ...(S.tweaks ? [`Changed while testing: ${S.tweaks.map(([k, n]) => `${TWEAKS[k].name} (n${n})`).join(', ')}`] : []), `Result: ${S.over || 'still playing'}, night ${S.night}, discovery ${S.discovery}, $${S.cash}, surrendered ${E.surrendered(S)}/${S.goal}`, `Chapel seen n${S.chapel || '-'}, Void unlocked n${S.occult || '-'}, manifested parts ${S.parts.filter(p => p.occult).length}`, `County open n${S.county || '-'}, crater seen n${S.crater || '-'}, Star unlocked n${S.star || '-'}, star-grown parts ${S.parts.filter(p => p.star).length}`, `Army: ${E.battalions(S)} battalions, alarm ${S.alarm}, siege guns n${S.guns || '-'}, now in ${E.garrisons(S).map(d => E.DISTRICTS[d].name).join(', ') || 'barracks'}`,
     `Rival: ${S.rival ? `level ${S.rival.level}, clues ${S.rival.clues}, lab found n${S.rival.found || '-'}, beaten n${S.rival.beaten || '-'}` : 'not seen'}. Favors: ${Object.entries(S.favors).map(([k, n]) => `${E.FAVORS[k].name} ×${n}`).join(', ') || 'none'}`,
     `Missions: ${t.critical} critical, ${t.success} success, ${t.failure} failure, ${t.disaster} critical failure; ${t.lost} monsters lost`,
-    `Stable: ${S.monsters.map(m => `${m.name} ${m.missions} missions, recognized ${E.recognized(m)}%`).join('; ') || 'empty'}`,
+    `Stable: ${S.monsters.map(m => `${m.name} ${m.missions} missions, prepared ${E.recognized(m)}%`).join('; ') || 'empty'}`,
     `Mixing: ${t.mixes} mixes, ${t.waste} wasted; ${t.injections} injections, ${t.forced} forced, ${t.dissolved} dissolved`,
     `Found: ${Object.keys(S.grimoire).map(k => `${E.KINDS[k].name} (n${S.grimoire[k]})`).join(', ') || 'none'}`,
     `Whole-body: ${Object.keys(S.sympathies).map(k => E.SYMPATHIES[k].name).join(', ') || 'none'}`, `Clients: ${Object.keys(S.trust).map(id => `${E.CLIENTS[id].name} ${S.trust[id]}/3`).join(', ') || 'none'}. Events: ${S.seen.map(id => E.EVENTS[id].title).join(', ') || 'none'}`, `Kaiju n${S.grew || '-'}, marches abandoned or lost ${S.marches}, world taken n${S.world || '-'}${S.decree ? `, decree: ${S.decree}` : ''}`,
@@ -2791,7 +2791,7 @@ function start(data) {
   if (fresh) overlay(WELCOME(), 'Welcome');
   if (S.over) overlay(endHtml(), 'End of the game');
 }
-window.PLAYTEST = { game: 'Monster Maker', build: '6', notes };
+window.PLAYTEST = { game: 'Monster Maker', build: '7', notes };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 if (hot?.ready) hot.ready(start); else start(hot?.data);
