@@ -17,4 +17,4 @@ function playtestNotes() {
   }
   return out.join('\n');
 }
-window.PLAYTEST = { game: 'Zombie Match', build: 'campaign 3', notes: playtestNotes };
+window.PLAYTEST = { game: 'Zombie Match', build: 'campaign 4', notes: playtestNotes };

@@ -14,8 +14,8 @@ const AUDIO = (() => {
   };
   const DUCK = { roar: 1.8, boom: .5, end: 2.5, lost: 1.8, clear: 1.2 }; // the music drops for this long under the big ones
   const LOOPS = { engine: 5.1, wind: 6.7, fire: 7.8, horde: 7.8 };
-  const SONGS = { map: 79.9723, fire: 59.0385, siege: 71.9731, horde: 54.9999, drive: 73.3184, boss: 36.354 };
-  const LEVEL = { map: .5, fire: .75, siege: .5, horde: .5, drive: .42, boss: .58 }; // so that no track shouts over the others
+  const SONGS = { map: 53.3333, fire: 50, siege: 60, horde: 48, drive: 43.6364, boss: 48 };
+  const LEVEL = { map: .7, fire: .75, siege: .5, horde: .5, drive: .5, boss: .62 }; // the boss is the loudest on purpose
   const raw = {}, buf = {}, last = {}, log = {}; let bus, voices = 0;
 
   // ---------- Loading ----------
