@@ -84,7 +84,7 @@ const faces = {}; for (const k in ITEMS) faces[k] = cardFace(k, ITEMS[k][0]);
 const ART = CAST;
 // Width that counts as a hit when you tap. The drawings are a little wider than this, so new art doesn't change the difficulty
 const HIT = { walker: 18, runner: 18, spitter: 20, bloater: 24, tank: 26, brute: 34, spewer: 32, carrier: 36, hollow: 36 };
-const WHITE = {}; for (const k in KINDS) { WHITE[k] = white(ART[k][0][0][0]); KINDS[k].h = ART[k][0][0][0].height; KINDS[k].w = ART[k][0][0][0].width; }
+for (const k in KINDS) { KINDS[k].h = ART[k][0][0][0].height; KINDS[k].w = ART[k][0][0][0].width; }
 // ---------- Game state: plain data only ----------
 let G, done, failed;
 const fresh = c => ({
@@ -299,11 +299,15 @@ const mid = z => { const [x, y] = zpos(z); return [x, y - (KINDS[z.k].h >> 1)]; 
 function hit(z, n, from) {
   const [x, y] = mid(z), side = z.s >> 1;
   fx.push({ line: from ? [...from, x, y] : [side === 1 ? Y.x + Y.w : side === 3 ? Y.x : x, side === 0 ? Y.y : side === 2 ? Y.y + Y.h : y, x, y], t: .08 });
-  z.hp -= n; z.f = .09; if (z.hp <= 0) die(z); else sfx.thud();
+  z.hp -= n; z.f = .09; z.hu = .3; if (z.hp <= 0) die(z); else sfx.thud();
 }
 function burst(x, y, cols, n, v = 1) { for (let i = 0; i < n; i++) fx.push({ x, y, vx: rnd(-45, 45) * v, vy: rnd(-60, 15) * v, c: cols[i % cols.length], t: rnd(.25, .55) * v }); }
+// Which way each side's zombies face: down, left, up, right
+const TOWARD = [[0, 1], [-1, 0], [0, -1], [1, 0]], viewOf = z => { const set = ART[z.k], side = z.s >> 1; return set[z.o % set.length][side === 0 ? 0 : side === 2 ? 1 : 2]; };
+let fallen = []; // the dead, still falling over
+function fall(z) { const [x, y] = zpos(z), side = z.s >> 1, T = z.boss ? 1.3 : z.k === 'tank' ? .8 : .6; fallen.push({ view: viewOf(z), back: side === 1, x, y, dx: -TOWARD[side][0], dy: -TOWARD[side][1], t: T, T, big: z.boss || z.k === 'tank' }); }
 function die(z) {
-  const i = G.z.indexOf(z); if (i < 0) return; G.z.splice(i, 1);
+  const i = G.z.indexOf(z); if (i < 0) return; G.z.splice(i, 1); if (z.k !== 'bloater') fall(z); sfx.splat();
   const [x, y] = mid(z), big = z.boss ? 60 : z.k === 'tank' ? 30 : 16;
   burst(x, y, ['#8fc06a', '#5c8a48', '#b3202a', OUTFITS[z.o][0]], big, z.boss ? 2 : 1);
   if (z.k === 'bloater') blast(x, y);
@@ -315,7 +319,7 @@ function die(z) {
 }
 function blast(x, y) {
   sfx.boom(); burst(x, y, ['#ffd34d', '#ff5a36', '#fff3a8'], 26, 1.5); fx.push({ ring: TUNE.blast.radius, x, y, t: .3, T: .3 });
-  for (const q of [...G.z]) { const [a, b] = mid(q); if (G.z.includes(q) && Math.hypot(a - x, b - y) < TUNE.blast.radius) { q.hp -= TUNE.blast.zombies; q.f = .09; if (q.hp <= 0) die(q); } }
+  for (const q of [...G.z]) { const [a, b] = mid(q); if (G.z.includes(q) && Math.hypot(a - x, b - y) < TUNE.blast.radius) { q.hp -= TUNE.blast.zombies; q.f = .09; q.hu = .3; if (q.hp <= 0) die(q); } }
 }
 // ---------- Waves ----------
 const open = k => { const [c, p] = KINDS[k].from; return G.cyc > c || G.cyc === c && G.ph >= p; };
@@ -362,7 +366,7 @@ function update(dt) {
     if (z.d > stop) { z.d = Math.max(stop, z.d - dt * z.v / TUNE.walkSecs); continue; }
     if (Math.abs(off) > .03) continue; // sidling along the fence to its target
     if ((z.b += dt) < K.every) continue;
-    z.b = 0;
+    z.b = 0; z.a = z.boss || z.k === 'tank' ? .32 : .22;
     if (z.k === 'bloater') { die(z); hurt(z.s, TUNE.blast.fence); }
     else { if (stop) { const [x, y] = mid(z), [a, b] = upos(postU([z.s, 'emp'])); fx.push({ lob: [x, y, a, b], big: z.boss, t: .3, T: .3 }); sfx.spit(); } hurt(z.s, K.bite); }
     if (mode !== 'play') return;
@@ -457,17 +461,18 @@ function drawCrew() {
   }
   items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
 }
-let tint = 0;
+let tint = 0, again = 0;
 function draw(dt) {
   ctx.drawImage(ground, 0, 0);
   tint += (PHASES[G.ph].tint - tint) * Math.min(1, dt * .8); if (tint > .01) { ctx.fillStyle = `rgba(120,16,40,${tint})`; ctx.fillRect(0, 0, W, H); }
+  fallen = fallen.filter(e => (e.t -= dt) > 0); for (const e of fallen) drawFallen(ctx, e, calm);
   const list = G.z.map(z => [z, ...zpos(z)]).sort((a, b) => a[2] - b[2]);
   const zed = ([z, x, y]) => {
-    const side = z.s >> 1, K = KINDS[z.k], hw = K.w >> 1, walking = z.d > (K.stop || 0), set = ART[z.k], f = (G.t * (walking ? 3 * Math.max(.7, z.v) : 5) + z.l * 9 | 0) % 2, im = set[z.o % set.length][side === 0 ? 0 : side === 2 ? 1 : 2][f];
-    x = Math.round(x + (walking && side % 2 === 0 ? Math.sin(G.t * 2 + z.l * 20) * 2 : 0)); y = Math.round(y);
+    const side = z.s >> 1, K = KINDS[z.k], hw = K.w >> 1, walking = z.d > (K.stop || 0), f = (G.t * (walking ? 3 * Math.max(.7, z.v) : 5) + z.l * 9 | 0) % 2, mv = zombieMove(z, walking ? 9 : K.every - z.b, calm, TOWARD[side]);
+    if (!again) { z.a -= dt; z.hu -= dt; }
+    x = Math.round(x + (walking && side % 2 === 0 ? Math.sin(G.t * 2 + z.l * 20) * 2 : 0)) + mv.dx; y = Math.round(y);
     ctx.fillStyle = '#1d122155'; ctx.fillRect(x - hw + 3, y - 2, K.w - 6, 3);
-    if (z.f > 0 && !calm) return ctx.drawImage(WHITE[z.k], x - hw, y - K.h + 1);
-    if (side === 1) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(im, -hw, y - K.h + 1); ctx.restore(); } else ctx.drawImage(im, x - hw, y - K.h + 1);
+    drawZombie(ctx, viewOf(z), f, x - hw, y - K.h + 1 + mv.dy, { move: mv.move, back: side === 1, lit: z.f > 0 && !calm });
     if (z.max > 2 && z.hp < z.max) { ctx.fillStyle = '#1d1221'; ctx.fillRect(x - hw, y + 1, K.w, 4); ctx.fillStyle = '#ff5a36'; ctx.fillRect(x - hw + 1, y + 2, Math.max(1, (K.w - 2) * z.hp / z.max | 0), 2); }
   };
   if (G.chill) { ctx.fillStyle = 'rgba(120,200,235,.22)'; ctx.fillRect(0, 0, W, H); }
@@ -475,6 +480,7 @@ function draw(dt) {
   for (let s = 0; s < 8; s++) { drawFence(s); flash[s] -= dt; shake[s] -= dt; }
   for (const [x, y] of [[Y.x, Y.y], [Y.x + Y.w - T, Y.y], [Y.x, Y.y + Y.h - T], [Y.x + Y.w - T, Y.y + Y.h - T], [Y.x + Y.w / 2 - 3, Y.y], [Y.x + Y.w / 2 - 3, Y.y + Y.h - T]]) { const n = x > Y.x && x < Y.x + Y.w - T ? 6 : T; ctx.fillStyle = '#1d1221'; ctx.fillRect(x | 0, y - 2, n, T + 3); ctx.fillStyle = '#7d5a45'; ctx.fillRect((x | 0) + 1, y - 1, n - 2, T + 1); ctx.fillStyle = '#a57b5a'; ctx.fillRect((x | 0) + 1, y - 1, n - 2, 3); }
   list.filter(q => q[0].s >> 1 === 2).forEach(zed);
+  for (const [z, x] of list) if (!(z.s >> 1) && z.a > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x - 40, Y.y - 40, 80, 40 + (T >> 1)); ctx.clip(); again = 1; zed([z, x, zpos(z)[1]]); again = 0; ctx.restore(); } // the top side strikes over the fence, not behind it
   drawCrew();
   fx = fx.filter(p => (p.t -= dt) > 0);
   for (const p of fx) {
@@ -540,7 +546,7 @@ $('tools').innerHTML = TOOLS.map(([k, n], i) => `<button class="tool" id="t-${k}
 TOOLS.forEach(([k]) => $('t-' + k).onclick = () => pick(k));
 $('next').onclick = moveOn;
 function key(e) { const t = TOOLS[+e.key - 1]; if (t) pick(t[0]); if (e.key === 'Escape' && tool) { tool = null; return true; } }
-function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; tool = null; fx = []; flying = null; for (const k in lights) dim(k); $('tools').classList.remove('pulse'); tint = 0; flash.fill(0); shake.fill(0); layout(); deal(); mode = 'play'; enter(0); G.pt = -G.setup; }
+function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; tool = null; fx = []; fallen = []; flying = null; for (const k in lights) dim(k); $('tools').classList.remove('pulse'); tint = 0; flash.fill(0); shake.fill(0); layout(); deal(); mode = 'play'; enter(0); G.pt = -G.setup; }
 // For guide.js: where things are on the page, a zombie to practise on, and the start of the real fight
 const box = (x, y, w, h) => { const r = field.getBoundingClientRect(); return { left: r.left + x * S, top: r.top + y * S, right: r.left + (x + w) * S, bottom: r.top + (y + h) * S }; };
 const geom = { fence: () => box(Y.x, Y.y, Y.w, Y.h), walker: s => { G.z = []; spawn('walker', { s, l: .5, q: .5, d: .15 }); }, zombie: z => { const [x, y] = zpos(z), K = KINDS[z.k]; return box(x - K.w / 2, y - K.h, K.w, K.h + 2); } };

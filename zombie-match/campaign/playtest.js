@@ -5,6 +5,7 @@ function playtestNotes() {
   const said = log => log.map(l => `- ${STOPS[l.at].n}: ${l.t}${l.passed == null ? '' : l.passed ? ' (passed)' : ' (failed)'}`);
   const out = ['ZOMBIE MATCH PLAYTEST NOTES', 'Part: the campaign.', `Roads finished: ${G.order.length} of ${ROAD_IDS.length}.${G.name ? ' The country has been founded.' : ''}`];
   const set = [O.skip !== 'play' && `match games skipped (${O.skip})`, O.plain && 'plain boards everywhere', O.quiet && 'reminders to build switched off'].filter(Boolean); if (set.length) out.push(`Testing tools in use: ${set.join(', ')}.`);
+  const A = AUDIO.state(); out.push(A.muted ? 'Sound: switched off.' : `Sound: music at ${Math.round(A.set.music * 100)}%, effects at ${Math.round(A.set.fx * 100)}%${A.song ? `. Music playing now: ${A.song}` : ''}.`);
   for (const id of G.order) {
     const r = G.runs[id]; out.push('', `${ROADS[id].n}${r.times > 1 ? `, played ${r.times} times` : ''}`, `- Led by ${lead(r.lead)}. Ending: ${ENDS[ROADS[id].gives][r.end]?.[0] || r.end}.`, `- ${num(r.towns.length, 'town')} held. Left behind: ${who(Object.keys(r.left))}. Lost: ${who(Object.keys(r.lost))}.`, ...said(r.log));
   }
@@ -16,4 +17,4 @@ function playtestNotes() {
   }
   return out.join('\n');
 }
-window.PLAYTEST = { game: 'Zombie Match', build: 'campaign 2', notes: playtestNotes };
+window.PLAYTEST = { game: 'Zombie Match', build: 'campaign 3', notes: playtestNotes };

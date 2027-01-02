@@ -60,7 +60,6 @@ const THINGS = {
 const PLAIN = Object.keys(ITEMS); for (const k in SPECIAL) ITEMS[k] = ['power', 1];
 const faces = {}; for (const k in ITEMS) faces[k] = cardFace(k, ITEMS[k][0]);
 const ART = CAST;
-const WHITE = {}; for (const k in ART) WHITE[k] = white(ART[k][0][0][0]);
 const divider = sprite(30, 26, p => { for (let i = 0; i < 3; i++) { p.r('#d8d2c0', 2 + i * 9, 2, 8, 22); p.r('#a39c8c', 2 + i * 9, 20, 8, 4); for (let y = 2; y < 20; y += 8) p.r('#ff5a36', 2 + i * 9, y, 8, 4); } });
 
 // ---------- State: plain data only. Sides are front, tailgate, left, right ----------
@@ -186,13 +185,13 @@ function target(crew) {
 }
 function hit(z, n) {
   const [x, y] = mid(z), [a, b] = pt(-CAB / 2, 0); fx.push({ line: [a, b, x, y], t: .08 });
-  z.hp -= n; z.f = .09; if (z.hp <= 0) die(z); else sfx.bang();
+  z.hp -= n; z.f = .09; z.hu = .3; if (z.hp <= 0) die(z); else sfx.bang();
 }
 function burst(x, y, cols, n, v = 1) { for (let i = 0; i < n; i++) fx.push({ x, y, vx: rnd(-45, 45) * v, vy: rnd(-60, 15) * v, c: cols[i % cols.length], t: rnd(.25, .55) * v }); }
 function die(z) {
-  const i = G.z.indexOf(z); if (i < 0) return; const [x, y] = mid(z); if (z.grab > 0) { G.stat.saved++; sfx.get(); floatXY(x * S, y * S - 20, `${z.who} is safe`); z.grab = 0; } G.z.splice(i, 1); sfx.splat();
+  const i = G.z.indexOf(z); if (i < 0) return; const [x, y] = mid(z); if (z.grab > 0) { G.stat.saved++; sfx.get(); floatXY(x * S, y * S - 20, `${z.who} is safe`); z.grab = 0; } G.z.splice(i, 1); if (z.k !== 'bloater') fall(z); sfx.splat();
   burst(x, y, ['#8fc06a', '#5c8a48', '#b3202a', OUTFITS[z.o || 0][0]], z.k === 'tank' ? 34 : 16);
-  if (z.k === 'bloater') { sfx.crash(); burst(x, y, ['#ffd34d', '#ff5a36', '#fff3a8'], 24, 1.5); fx.push({ ring: 40, x, y, t: .3, T: .3 }); for (const q of [...G.z]) if (q.hp) { const [a, b] = mid(q); if (Math.hypot(a - x, b - y) < 40) { q.hp -= 3; if (q.hp <= 0) die(q); } } }
+  if (z.k === 'bloater') { sfx.crash(); burst(x, y, ['#ffd34d', '#ff5a36', '#fff3a8'], 24, 1.5); fx.push({ ring: 40, x, y, t: .3, T: .3 }); for (const q of [...G.z]) if (q.hp) { const [a, b] = mid(q); if (Math.hypot(a - x, b - y) < 40) { q.hp -= 3; q.f = .09; q.hu = .3; if (q.hp <= 0) die(q); } } }
 }
 function add(k, c, m = TUNE.see + TUNE.early) { const z = { k, c, m, hp: THINGS[k]?.hp || 0, o: Math.random() * 3 | 0, r: Math.random() }; G.z.push(z); return z; }
 function runner(snatch) { const q = Math.random(), goal = q < .25 ? 1 : q < .625 ? 2 : 3; G.z.push({ k: 'runner', snatch, goal, m: -TL / M - 16, c: 0, hp: 1, o: 0, r: Math.random(), b: 0 }); }
@@ -252,7 +251,7 @@ function update(dt) {
   const rear = -TL / M;
   for (const z of [...G.z]) {
     if (!G.z.includes(z)) continue; if (z.f > 0) z.f -= dt; if (G.chill && (z.on || z.k === 'runner')) continue;
-    if (z.on) { if ((z.b += dt) > TUNE.biteEvery) { z.b = 0; sfx.bang(); dent(z.on, TUNE.bite); if (mode !== 'play') return; }
+    if (z.on) { if ((z.b += dt) > TUNE.biteEvery) { z.b = 0; z.a = .22; sfx.bang(); dent(z.on, TUNE.bite); if (mode !== 'play') return; }
       if (z.grab > 0) { if ((z.tick -= dt) <= 0) { z.tick = .8; sfx.help(); } if ((z.grab -= dt) <= 0) { const [x, y] = spot(z); G.z.splice(G.z.indexOf(z), 1); lose(x, y, z.who, 'was taken'); } }
       continue; }
     if (z.k === 'runner') {
@@ -376,13 +375,21 @@ function drawTruck() {
     const q = Math.abs(y + 2) / w2, n = Math.round(5 + 13 * (1 - q) - (G.plow < 2 && y > 0 ? 6 * (1 - q) + 1 : 0)); r('#1d1221', 3, y - 1, n + 2, 5); r((y + w2) / 4 % 2 ? '#8b98a0' : '#d5dadb', 4, y, n, 3); r('#ff5a36', 2 + n, y, 2, 3); }
   for (const y of [-h2 + 2, h2 - 8]) { r('#1d1221', -2, y - 1, 5, 8); r('#fff3a8', -1, y, 3, 6); r('#ffffff', 0, y + 1, 1, 3); }
 }
-function drawZed(z) {
-  const [x0, y0] = spot(z), kind = z.snatch ? 'snatcher' : z.k, set = ART[kind], f = (G.t * (z.on ? 7 : z.k === 'runner' ? 9 : 3) + z.r * 9 | 0) % 2, h = HT[kind], s = z.on || (z.k === 'runner' ? 1 : 0);
-  // 0 front, 1 back, 2 facing right, 3 facing left
-  const v = !s ? land ? 3 : 0 : s === 1 || !z.on ? land ? 2 : 1 : s === 2 ? land ? 0 : 2 : land ? 1 : 3, im = set[z.o % set.length][v === 3 ? 2 : v][f], w = im.width, x = Math.round(x0 - w / 2), y = Math.round(y0 + 9 - h + (z.on && !calm ? Math.sin(G.t * 14 + z.r * 9) : 0));
+// 0 front, 1 back, 2 facing right, 3 facing left. toward = the way to the truck from there
+const TOWARD = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+function looks(z) {
+  const kind = z.snatch ? 'snatcher' : z.k, set = ART[kind], s = z.on || (z.k === 'runner' ? 1 : 0), v = !s ? land ? 3 : 0 : s === 1 || !z.on ? land ? 2 : 1 : s === 2 ? land ? 0 : 2 : land ? 1 : 3;
+  return { view: set[z.o % set.length][v === 3 ? 2 : v], back: v === 3, toward: TOWARD[v], h: HT[kind] };
+}
+let fallen = []; // the dead, still falling over. The road carries them off
+function fall(z) { const { view, back, toward } = looks(z), [x, y] = spot(z), big = z.k === 'tank', T = big ? .8 : .6; fallen.push({ view, back, x, y: y + 8, dx: -toward[0], dy: -toward[1], t: T, T, big }); }
+function drawZed(z, dt) {
+  const [x0, y0] = spot(z), { view, back, toward, h } = looks(z), f = (G.t * (z.on ? 7 : z.k === 'runner' ? 9 : 3) + z.r * 9 | 0) % 2, w = view[0].width;
+  if (z.grab > 0) z.a = .05; // it has hold of somebody
+  const near = !z.on && z.k === 'walker' && z.m > 0 && z.m < 16 && Math.abs(z.c - G.x) < .8, mv = zombieMove(z, z.on ? TUNE.biteEvery - z.b : near ? 0 : 9, calm, toward); z.a -= dt; z.hu -= dt;
+  const x = Math.round(x0 - w / 2) + mv.dx, y = Math.round(y0 + 9 - h + (z.on && !mv.move && !calm ? Math.sin(G.t * 14 + z.r * 9) : 0)) + mv.dy;
   ctx.fillStyle = '#1d122155'; ctx.fillRect(x + 3, y + h - 3, w - 6, 3);
-  if (z.f > 0 && !calm) return ctx.drawImage(WHITE[kind], x, y);
-  if (v === 3) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0); ctx.restore(); } else ctx.drawImage(im, x, y);
+  drawZombie(ctx, view, f, x, y, { move: mv.move, back, lit: z.f > 0 && !calm });
   if (z.k === 'tank' && z.hp < 6) { ctx.fillStyle = '#1d1221'; ctx.fillRect(x, y - 5, w, 4); ctx.fillStyle = '#ff5a36'; ctx.fillRect(x + 1, y - 4, (w - 2) * z.hp / 6, 2); }
 }
 function drawHorde() {
@@ -400,9 +407,11 @@ function draw(dt) {
   });
   for (const z of G.z) if (THINGS[z.k]?.get) { const [x, y] = spot(z), b = calm ? 0 : Math.round(Math.sin(G.t * 6) * 2); ctx.fillStyle = '#ffd34d55'; ctx.fillRect(Math.round(x) - 12, Math.round(y) - 12, 24, 24); z.k === 'survivor' ? ctx.drawImage(folk[z.o][1 + (G.t * 5 | 0) % 2], Math.round(x) - 7, Math.round(y) - 10 + b) : ctx.drawImage(icons[z.k === 'can' ? 'can' : 'box'], Math.round(x) - 8, Math.round(y) - 8 + b); }
   const zs = G.z.filter(z => z.hp).sort((a, b) => spot(a)[1] - spot(b)[1]), under = z => land ? spot(z)[1] < C : z.k !== 'runner' && !z.on;
-  zs.filter(under).forEach(drawZed); drawHorde(); frame(drawTruck);
+  if (mode === 'play') { const [a, b] = pt(0, 0), [c, e] = pt(-G.speed * M * dt, 0); for (const q of fallen) { q.x += c - a; q.y += e - b; } }
+  fallen = fallen.filter(e => (e.t -= dt) > 0); for (const e of fallen) drawFallen(ctx, e, calm);
+  zs.filter(under).forEach(z => drawZed(z, dt)); drawHorde(); frame(drawTruck);
   const ride = aboard().slice(0, 6), riders = ride.length; for (let i = 0; i < riders; i++) { const [x, y] = pt(-CAB + 9, (i - (riders - 1) / 2) * Math.min(13, (TW - 14) / riders)); ctx.drawImage(folk[ride[i].o][land ? 'side' : 'back'][0], 0, 0, 14, 13, Math.round(x) - 7, Math.round(y) - 7, 14, 13); /* sitting, so only the top half shows */ }
-  zs.filter(z => !under(z)).forEach(drawZed);
+  zs.filter(z => !under(z)).forEach(z => drawZed(z, dt));
   const h = held(); let cry;
   if (h) { const [a, b] = spot(h), [x, y] = [Math.round(a + (land && h.on === 1 ? 12 : h.on === 1 || land ? 13 : h.on === 2 ? 9 : -9)), Math.round(b - (land ? 2 : 11))]; ctx.drawImage(folk[G.crew.find(p => p.n === h.who)?.o || 0][1 + (G.t * 10 | 0) % 2], x - 7, y - 12 + (calm ? 0 : Math.sin(G.t * 20))); cry = [x, y - 14]; }
   if (road().dark) { const [x, y] = pt(TUNE.see * M * .15, 0), R = TUNE.see * M * .62, g = ctx.createRadialGradient(x, y, R * .55, x, y, R * 1.05); g.addColorStop(0, '#0d081000'); g.addColorStop(1, '#0d0810d0'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
@@ -474,7 +483,7 @@ function over(s) {
   mode = 'over'; sfx.end(); const tot = [0, 1, 2, 3].reduce((a, i) => a + legLen(i), 0);
   failed({ why: ['The front', 'The tailgate', 'The left side', 'The right side'][s], far: Math.round((G.went + G.at) / tot * 100), t: G.t, stat: G.stat });
 }
-function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; fx = []; dust = 0; flash.fill(0); shake.fill(0); layout(); deal(); put('rl', c.label); mode = 'play'; banner(c.name, { fog: 'Fog: you cannot turn a card under it', swap: 'Two cards trade places after every match', roll: 'Sliding load: watch the cards move', infect: 'Clear green cards before they spread' }[c.twist] || 'Get everyone there'); }
+function start(c, ok, bad) { G = fresh(c); done = ok; failed = bad; fx = []; fallen = []; dust = 0; flash.fill(0); shake.fill(0); layout(); deal(); put('rl', c.label); mode = 'play'; banner(c.name, { fog: 'Fog: you cannot turn a card under it', swap: 'Two cards trade places after every match', roll: 'Sliding load: watch the cards move', infect: 'Clear green cards before they spread' }[c.twist] || 'Get everyone there'); }
 function restore(g, ok, bad) { G = { plow: 0, deals: 0, ...g }; done = ok; failed = bad; layout(); put('rl', G.label); }
 // where the truck is on screen, in CSS pixels
 const geom = () => ({ land, w: W * S, h: H * S, nose: F * S, mid: C * S, cab: CAB * S, wide: TW * S, lane: LANE * S });

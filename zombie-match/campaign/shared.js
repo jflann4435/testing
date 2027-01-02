@@ -112,7 +112,7 @@ const shrub = sprite(14, 14, p => { p.r('#5a4228', 6, 4, 2, 9); p.r('#5a4228', 3
 const rock = sprite(12, 9, p => { p.r('#8d8273', 2, 2, 8, 6); p.r('#8d8273', 1, 4, 10, 4); p.r('#b3a892', 3, 2, 5, 2); });
 
 // ---------- Sound ----------
-let ac, muted = false;
+let ac, fxBus, muted = false; // recordings, loops and music are in audio.js, and these beeps stand in until they load
 function beep(f, d = .1, type = 'square', to = f, v = .05) {
   if (muted) return;
   try {
@@ -120,7 +120,7 @@ function beep(f, d = .1, type = 'square', to = f, v = .05) {
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d);
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+    o.connect(g).connect(fxBus || ac.destination); o.start(t); o.stop(t + d);
   } catch { }
 }
 const sfx = {
@@ -158,7 +158,7 @@ function resume() { mode = 'play'; $('panel').hidden = true; document.body.class
 function pause() {
   if (mode !== 'play') return; mode = 'paused'; document.body.classList.add('hush');
   panel('<h1>Paused</h1><p>The cards are hidden until you go back in.</p>', 'Resume', resume);
-  const b = alt($('mute').textContent, () => { $('mute').click(); b.textContent = $('mute').textContent; }); pauseMenu();
+  $('box').append(AUDIO.controls()); pauseMenu();
 }
 // One card button: a back, a face, and a flip on press
 function cardButton(i, flip) {

@@ -1,5 +1,5 @@
 // The zombie cast: every zombie as small hand-placed pixel maps, stacked in layers. Needs layer() from people.js and sprite() from shared.js.
-// CAST[kind] is a list of looks; each look is [front, back, side], and each view has two walk frames.
+// CAST[kind] is a list of looks; each look is [front, back, side], and each view has two walk frames, plus .wind, .strike and .hurt.
 const CAST = (() => {
 // ---------- Detailed 23 px basic zombie: small hand-placed pixel maps, layered ----------
 // s S d D skin mid, light, dark, deep | e E eye, r pupil, o ink | t tooth, m tongue, w wound | h H hair
@@ -45,15 +45,11 @@ const ARMS = {
   far: ['ddddds.', '..DDdds', '.....D.']
 };
 const VIEW = ['front', 'back', 'side'];
-function detail(who, view, f) {
+function walkerLayers(who, view, f) {
   const H = HEADS[who][view], T = TORSO[who][view], whole = who === 'Ribs' ? r => r.map(q => q.replace(/s/g, 'l').replace(/S/g, 'L')) : r => r; // untorn trousers
-  return sprite(22, 23, p => {
-    const lay = layer(p, { ...PAL[who], ...INK });
-    if (view === 'side') { lay(ARMS.far, 13, 11 - f); lay(whole(LEGS.side[f]), 4, 16); lay(T, 4, 9); lay(H, 8, 1 + f, 1); lay(ARMS.reach, 8, 12 + f, 2); }
-    else { lay(whole(LEGS.front[f]), 6, 16); lay(T, 6, 9); lay(ARMS.left, 2, 10 + f, 1); lay(ARMS.right, 15, 11 - f, 1); lay(H, 6 + (view === 'front' ? f : 0), 1, 2); }
-  });
+  return view === 'side' ? [[ARMS.far, 13, 11 - f], [whole(LEGS.side[f]), 4, 16], [T, 4, 9], [H, 8, 1 + f, 1], [ARMS.reach, 8, 12 + f, 2]]
+    : [[whole(LEGS.front[f]), 6, 16], [T, 6, 9], [ARMS.left, 2, 10 + f, 1], [ARMS.right, 15, 11 - f, 1], [H, 6 + (view === 'front' ? f : 0), 1, 2]];
 }
-const NEW = {}; for (const k in PAL) NEW[k] = VIEW.map(v => [0, 1].map(f => detail(k, v, f)));
 // ---------- Runner, bloater and tank at their current game heights ----------
 // g G Y glow dark to light | A M N metal light to dark
 const PAL2 = {
@@ -200,8 +196,70 @@ Object.assign(POSE, {
         [['cCCc.......', 'cCCCcc.....', '.vccccvSSs.', '...vvvssSSs', '.......d.sS', '........s.s'], 10, 22 + f, 1]]);
   })()
 });
-const BIG = {}; for (const k in POSE) { const o = POSE[k]; BIG[k] = VIEW.map(v => [0, 1].map(f => sprite(o.w, o.h, p => { const lay = layer(p, { ...PAL2[k], ...INK }); for (const l of o[v](f)) lay(...l); }))); }
-return { walker: Object.values(NEW), ...Object.fromEntries(Object.entries(BIG).map(([k, a]) => [k, [a]])) };
+// ---------- Attacks and damage ----------
+// Three more frames for every view, made from the walking layers: wind (arms up, about to swing), strike (arms out, jaw open)
+// and hurt (head knocked back, eyes shut, arms thrown wide). RIG says which layers are the head (h) and the arms; numbers count from the end if negative.
+// front and back have arms L and R, side has the near arm N and the far arm X. Swap a pose here if a zombie needs its own.
+const RIG = {
+  walker: {}, runner: {}, spitter: { side: { h: [-2], N: [-1], X: [] } }, snatcher: {}, bloater: { face: { h: [-1], L: [1], R: [2] }, side: { h: [-2], N: [-1], X: [] } }, tank: { face: { h: [-1], L: [2], R: [3] }, side: { h: [3], N: [4], X: [0] } },
+  brute: { face: { h: [11, 12, 13], L: [5, 7, 9], R: [6, 8, 10] }, side: { h: [6, 7, 8], N: [9, 10, 11], X: [0], far: 9 } }, spewer: { side: { h: [-2], N: [-1], X: [] } },
+  carrier: { face: { h: [8, 9, 10], L: [6], R: [7] }, side: { h: [-3, -2], N: [-1], X: [] } }, hollow: { face: { h: [-3, -2, -1], L: [-5], R: [-4] }, side: { h: [-3, -2], N: [-1], X: [-6] } }
+};
+const FACE = { h: [-1], L: [-3], R: [-2] }, SIDE = { h: [-2], N: [-1], X: [0] }, GLOW = { spitter: 1, spewer: 1, bloater: 1 }, PAD = 14; // PAD is room around the frame for swinging arms
+const even = rows => { const w = Math.max(...rows.map(r => r.length)); return rows.map(r => r.padEnd(w, '.')); };
+const turnL = rows => { const e = even(rows), w = e[0].length; return Array.from({ length: w }, (_, r) => e.map(q => q[w - 1 - r]).join('')); }, turnR = rows => flip(turnL(flip(rows))), upend = rows => [...even(rows)].reverse();
+const longer = (rows, n) => even(rows).map(r => { const c = r.length * .6 | 0; return r.slice(0, c) + r[c].repeat(n) + r.slice(c); });
+const shut = rows => { const eye = rows.map(r => /[Ee]/.test(r)), last = eye.lastIndexOf(true); return rows.map((r, i) => !eye[i] ? r : i < last ? r.replace(/[Eero]/g, 'd') : r.replace(/[Eer]/g, 'o')); }; // one dark line for each shut eye
+const lift = rows => { const e = even(rows), w = e[0].length, n = c => c * .9 | 0, top = n(w - 1); return [Array.from({ length: e.length + top }, (_, r) => Array.from({ length: w }, (_, c) => e[r - top + n(c)]?.[c] || '.').join('')), top]; }; // a level arm, raised to a slant
+const gape = rows => { const i = rows.findIndex(r => (r.match(/t/g) || []).length > 1 && /o/.test(r)); return i < 0 ? rows : [...rows.slice(0, i + 1), rows[i].replace(/[tGYgm]/g, 'o'), ...rows.slice(i + 1)]; };
+// Several layers as one map, so that an arm with a cuff swings in one piece
+const join = ls => { const x0 = Math.min(...ls.map(l => l[1])), y0 = Math.min(...ls.map(l => l[2])), g = []; for (const [m, x, y] of ls) m.forEach((r, b) => [...r].forEach((c, a) => { if (c !== '.') (g[y - y0 + b] ||= [])[x - x0 + a] = c; })); return [even(Array.from(g, r => Array.from(r || [], c => c || '.').join(''))), x0, y0, 1]; };
+function act(kind, view, move, ls) {
+  const side = view === 'side', rig = { ...(side ? SIDE : FACE), ...RIG[kind][side ? 'side' : 'face'] }, n = ls.length, at = k => (rig[k] || []).map(i => i < 0 ? n + i : i), out = ls.map(l => [l]), head = at('h');
+  const arm = (k, fn) => { const ix = at(k); if (!ix.length) return; const [m, x, y] = join(ix.map(i => ls[i])), w = m[0].length, h = m.length; ix.forEach((i, j) => { out[i] = j ? [] : [[...fn(m, x, y, w, h), 1]]; }); };
+  const [dx, dy] = side ? { wind: [-2, -1], strike: [2, 1], hurt: [-3, 0] }[move] : view === 'front' ? { wind: [0, -1], strike: [0, 2], hurt: [2, -1] }[move] : { wind: [0, 1], strike: [0, -2], hurt: [-2, 1] }[move];
+  for (const i of head) { const [m, x, y, r] = ls[i]; out[i] = [[move === 'wind' ? m : gape(move === 'hurt' ? shut(m) : m), x + dx, y + dy, r]]; }
+  const up = (m, x, y, w, h) => [upend(m), x, y + 4 - h];
+  if (side) {
+    const swing = (m, x, y, w, h) => { const level = w >= h; if (move === 'wind' && level) { const [q, t] = lift(m); return [q, x + 1, y - t]; } return move === 'strike' ? level ? [longer(m, 2), x + 2, y - 1] : [turnL(m), x + (rig.far || 2), y] : level ? [turnL(m), x + (move === 'hurt' ? -1 : 1), y + h - w] : [upend(m), x + (move === 'hurt' ? -2 : 0), y + 4 - h]; };
+    arm('N', swing); arm('X', (m, x, y, w, h) => move === 'strike' ? [m, x + 2, y - 1] : w >= h ? [turnL(m), x - 1, y + h - w] : up(m, x, y, w, h));
+  } else {
+    const o = move === 'hurt', high = move === (view === 'front' ? 'wind' : 'strike');
+    arm('L', (m, x, y, w, h) => o ? [turnR(m), x + w - h + 1, y] : high ? up(m, x, y, w, h) : [m, x + (view === 'front' ? 1 : -1), y + (view === 'front' ? 2 : 1)]);
+    arm('R', (m, x, y, w, h) => o ? [turnL(m), x - 1, y] : high ? up(m, x, y, w, h) : [m, x - (view === 'front' ? 1 : -1), y + (view === 'front' ? 2 : 1)]);
+  }
+  const lit = GLOW[kind] && move === 'wind' ? m => m.map(r => r.replace(/G/g, 'Y').replace(/g/g, 'G')) : m => m;
+  return out.flat().map(([m, x, y, r]) => [lit(m), x + PAD, y + PAD, r]);
+}
+const LAYERS = { ...POSE }; // the walkers in the same form as the others
+for (const who in PAL) LAYERS[who] = { w: 22, h: 23, ...Object.fromEntries(VIEW.map(v => [v, f => walkerLayers(who, v, f)])) };
+const frames = (who, kind, pal) => VIEW.map(v => {
+  const o = LAYERS[who], draw = (w, h, ls) => sprite(w, h, p => { const lay = layer(p, { ...pal, ...INK }); for (const l of ls) lay(...l); }), set = [0, 1].map(f => draw(o.w, o.h, o[v](f)));
+  for (const m of ['wind', 'strike', 'hurt']) { set[m] = draw(o.w + PAD * 2, o.h + PAD * 2, act(kind, v, m, o[v](0))); set[m].pad = PAD; }
+  return set;
+});
+return { walker: Object.keys(PAL).map(k => frames(k, 'walker', PAL[k])), ...Object.fromEntries(Object.keys(POSE).map(k => [k, [frames(k, k, PAL2[k])]])) };
 })();
+// Draws one zombie. view is its entry in CAST, x and y the top left of the walking frame. move is '', 'wind', 'strike' or 'hurt'
+const ghost = new Map(), whiteOf = im => ghost.get(im) || ghost.set(im, white(im)).get(im);
+function drawZombie(c, view, f, x, y, { move = '', back = false, lit = false } = {}) {
+  const im = move ? view[move] : view[f], d = im.pad || 0, w = view[0].width, pic = lit ? whiteOf(im) : im;
+  if (!back) return c.drawImage(pic, x - d, y - d);
+  c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(pic, -d, -d); c.restore();
+}
+// How a zombie moves right now. z.a runs down after a bite, z.hu after a hit. wait = seconds to its next bite. [dx, dy] points at what it attacks
+function zombieMove(z, wait, still, [dx, dy]) {
+  const big = z.boss || z.k === 'tank' ? 1.5 : 1, move = z.a > 0 ? 'strike' : z.hu > 0 ? 'hurt' : wait < .28 * big ? 'wind' : '';
+  const n = still ? 0 : move === 'strike' ? 4 * big * Math.min(1, z.a / .1) : move === 'hurt' ? -4 / big * Math.min(1, z.hu / .15) : move === 'wind' ? -2 * big : 0;
+  return { move, dx: Math.round(dx * n), dy: Math.round(dy * n) };
+}
+// The dead stagger, fall over and fade. Only a picture: the game has already forgotten them. e = { view, back, x, y, dx, dy, t, T, big }, x and y at the feet
+function drawFallen(c, e, still) {
+  const k = 1 - e.t / e.T, im = e.view.hurt, w = e.view[0].width, h = e.view[0].height, out = still ? 0 : Math.min(1, k * 2.5) * (e.big ? 3 : 7), x = Math.round(e.x + e.dx * out), y = Math.round(e.y + e.dy * out);
+  c.save(); if (k > .75) c.globalAlpha = still ? (1 - k) * 4 : (k * 40 | 0) % 2 ? .25 : .8;
+  if (k < (e.big ? .5 : .3)) { const j = e.big && !still ? (k * 60 | 0) % 2 * 2 - 1 : 0; drawZombie(c, e.view, 0, x - (w >> 1) + j, y - h + 1, { move: 'hurt', back: e.back, lit: e.big && !still && (k * 30 | 0) % 3 === 0 }); }
+  else { const lean = e.back ? 1 : -1; c.fillStyle = '#1d122155'; c.fillRect(x - (h >> 1), y - 2, h, 3); c.translate(x, y - (w >> 2)); c.rotate(lean * Math.PI / 2); if (e.back) c.scale(-1, 1); c.scale(.8, 1); c.drawImage(im, -im.width >> 1, -im.height >> 1); }
+  c.restore();
+}
 const zombies = CAST.walker;
 const OUTFITS = [['#cdbd92', '#46669a'], ['#96602f', '#4a5c80'], ['#8e4fa0', '#7a5038']]; // shirt and trousers of each walker, for the bits that fly off

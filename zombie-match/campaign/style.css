@@ -177,3 +177,9 @@ h1{font-size:38px;margin-bottom:4px}h2{font-size:23px;margin:10px 0 4px}#box{pad
 @keyframes barpulse{50%{background:var(--sun);box-shadow:0 0 0 8px var(--sun)}}
 #tools.pulse .tool{animation:toolpulse .95s ease-in-out 4}
 @keyframes toolpulse{50%{filter:brightness(1.7)}}
+
+/* Music and effects volume, on the pause and home screens */
+.sound{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin:12px 0;background:#33233a;padding:8px 14px}
+.sound label{display:flex;align-items:center;gap:10px;flex:1 1 190px;font-size:22px;min-height:44px}.sound input{flex:1;min-width:90px;height:44px;margin:0;accent-color:#ffd34d;cursor:pointer}
+.sound button{background:var(--lift);min-height:44px;padding:0 14px;font-size:21px;width:auto;margin:0}
+.sounds{margin:0 0 12px;padding:0}.sounds div{display:flex;flex-wrap:wrap;gap:6px}.sounds .snd{background:var(--lift);min-height:44px;padding:0 12px;font-size:19px;width:auto;margin:0}
